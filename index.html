@@ -65,6 +65,8 @@ td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
 #plan .fi .rot{display:none;cursor:pointer}
 #plan .fi:hover .rot,#plan .fi.sel .rot{display:inline}
 #plan .rot:hover circle{fill:#eef3ff}
+#plan .rot{touch-action:none}
+#rotTip{position:fixed;z-index:50;background:#1b2333;color:#fff;font:600 13px "Red Hat Text",sans-serif;padding:4px 8px;border-radius:6px;pointer-events:none;white-space:nowrap}
 .locked #items li button[data-a]{display:none}
 
 .warn{color:var(--acc);font-weight:600}
@@ -109,6 +111,7 @@ svg.nodims .dm{display:none}
 <h2>Inrichting</h2>
 <div class="tools">
 <button id="preset" type="button">Terug naar de gekozen indeling</button>
+<button id="view3dBtn" type="button">Bekijk in 3D</button>
 </div>
 <p class="note" style="margin:6px 0">Kies een indeling. Alle drie hebben overal een vluchtroute van minimaal 85 cm naar de deur, en de pallet kan onder S1+2 (achterste stelling) en onder S3.</p>
 <div class="tools" id="lays"><button type="button" data-l="A">A (aanbevolen)</button><button type="button" data-l="B">B</button><button type="button" data-l="C">C</button></div>
@@ -335,16 +338,27 @@ function load(){try{const v=JSON.parse(localStorage.getItem('ruimte190-items-v17
 function svgPt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return [q.x/100,-q.y/100]}
 let drag=null;
 const movable=()=>document.getElementById('moveOn').checked;
-function lockUI(){const m=movable();document.body.classList.toggle('locked',!m);document.getElementById('moveNote').textContent=m?'Sleep een kast om hem te verplaatsen, of selecteer hem en gebruik de pijltjestoetsen (5 cm). Draaien: klik op ↻ op de kast, of druk R.':'De kasten schuiven niet bij aanraken of slepen. Draaien kan altijd: ga met de muis over een kast (of tik hem aan) en klik op ↻. Zet "Kasten verplaatsen" aan om een kast te slepen of met de pijltjestoetsen (5 cm) te schuiven.';draw()}
+function lockUI(){const m=movable();document.body.classList.toggle('locked',!m);document.getElementById('moveNote').textContent=m?'Sleep een kast om hem te verplaatsen, of selecteer hem en gebruik de pijltjestoetsen (5 cm). Draaien: klik op ↻ op de kast, of houd ↻ vast en sleep rond om vrij te draaien (klikt vast op de wandrichtingen; Shift = helemaal vrij). Terwijl je een kast vasthoudt draai je hem met het scrollwiel of R.':'De kasten schuiven niet bij aanraken of slepen. Draaien kan altijd: ga met de muis over een kast (of tik hem aan) en klik op ↻, of houd ↻ vast en sleep rond om vrij te draaien (klikt vast op de wandrichtingen; Shift = helemaal vrij). Zet "Kasten verplaatsen" aan om een kast te slepen of met de pijltjestoetsen (5 cm) te schuiven.';draw()}
 document.getElementById('moveOn').addEventListener('input',lockUI);
-svg.addEventListener('pointerdown',e=>{const rb=e.target.closest('.rot');if(rb){const it=items.find(i=>i.id===+rb.dataset.id);if(it){turn(it);sel=it.id;e.preventDefault();draw()}return}
+// draaien: klik op ↻ = naar de volgende wandrichting; ↻ vasthouden en rondslepen = vrij draaien
+// (klikt vast op wandrichtingen en elke 15°, Shift = helemaal vrij); tijdens het slepen van een kast: scrollwiel of R
+let rdrag=null;const rotTip=document.createElement('div');rotTip.id='rotTip';rotTip.hidden=true;document.body.appendChild(rotTip);
+const norm=a=>Math.round((((a%360)+360)%360)*10)/10;
+function showTip(e,it){rotTip.hidden=false;rotTip.textContent=`${name(it)}: ${Math.round(norm(it.r))}°`;rotTip.style.left=(e.clientX+16)+'px';rotTip.style.top=(e.clientY+16)+'px'}
+function snapAngle(r,free){if(free)return norm(r);const A=angles();let best=null,bd=7;for(const a of A){const d=Math.abs(((r-a)%360+540)%360-180);if(d<bd){bd=d;best=a}}return best!=null?best:norm(Math.round(r/15)*15)}
+function turnBack(it){const A=angles(),cur=norm(it.r);it.r=[...A].reverse().find(a=>a<cur-.5)??A[A.length-1]}
+svg.addEventListener('pointerdown',e=>{const rb=e.target.closest('.rot');if(rb){const it=items.find(i=>i.id===+rb.dataset.id);if(it){const m=svgPt(e);rdrag={it,x:e.clientX,y:e.clientY,moved:false,r0:it.r,a0:Math.atan2(m[1]-it.y,m[0]-it.x)*180/Math.PI};sel=it.id;svg.setPointerCapture(e.pointerId);e.preventDefault();draw()}return}
   const gEl=e.target.closest('.fi');if(!gEl)return;const id=+gEl.dataset.id,it=items.find(i=>i.id===id);if(it.t!=='pw'&&!movable()){sel=id;draw();return}sel=id;const m=svgPt(e);drag={it,dx:it.x-m[0],dy:it.y-m[1]};if(it.t==='pw'&&!e.shiftKey){const R=pwRear(it);drag.pw=true;drag.ox=R[0]-m[0];drag.oy=R[1]-m[1];bump=0}svg.setPointerCapture(e.pointerId);e.preventDefault();draw()});
-svg.addEventListener('pointermove',e=>{if(!drag)return;const m=svgPt(e);if(drag.pw){pwTo(drag.it,[m[0]+drag.ox,m[1]+drag.oy]);return}drag.it.x=Math.round((m[0]+drag.dx)*100)/100;drag.it.y=Math.round((m[1]+drag.dy)*100)/100;draw()});
-svg.addEventListener('pointerup',()=>{drag=null});
+svg.addEventListener('pointermove',e=>{if(rdrag){if(!rdrag.moved&&Math.hypot(e.clientX-rdrag.x,e.clientY-rdrag.y)<5)return;rdrag.moved=true;const it=rdrag.it,m=svgPt(e),a=Math.atan2(m[1]-it.y,m[0]-it.x)*180/Math.PI;it.r=snapAngle(rdrag.r0+a-rdrag.a0,e.shiftKey);showTip(e,it);draw();return}
+  if(!drag)return;if(!drag.pw)showTip(e,drag.it);const m=svgPt(e);if(drag.pw){pwTo(drag.it,[m[0]+drag.ox,m[1]+drag.oy]);return}drag.it.x=Math.round((m[0]+drag.dx)*100)/100;drag.it.y=Math.round((m[1]+drag.dy)*100)/100;draw()});
+svg.addEventListener('pointerup',()=>{if(rdrag&&!rdrag.moved){turn(rdrag.it);draw()}rdrag=null;drag=null;rotTip.hidden=true});
+svg.addEventListener('pointercancel',()=>{rdrag=null;drag=null;rotTip.hidden=true});
+// scrollwiel draait de kast die je vasthoudt (of die onder de muis geselecteerd is)
+svg.addEventListener('wheel',e=>{const it=drag&&!drag.pw?drag.it:null;if(!it)return;e.preventDefault();(e.deltaY>0?turn:turnBack)(it);showTip(e,it);draw()},{passive:false});
 document.getElementById('items').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;const id=+li.dataset.id,it=items.find(i=>i.id===id),a=e.target.dataset?.a;
   if(a==='x'){items=items.filter(i=>i!==it);if(sel===id)sel=null}else if(a==='r'){if(!movable())return;turn(it);sel=id}else sel=id;draw()});
-addEventListener('keydown',e=>{if(document.querySelector('#sloop:not([hidden])'))return;if(sel==null||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const it=items.find(i=>i.id===sel);if(!it||(it.t!=='pw'&&!movable()))return;const st=.05,k={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,st],ArrowDown:[0,-st]}[e.key];
-  if(k){it.x+=k[0];it.y+=k[1];e.preventDefault();draw()}else if(e.key==='r'||e.key==='R'){turn(it);draw()}else if(e.key==='Delete'||e.key==='Backspace'){items=items.filter(i=>i!==it);sel=null;draw()}});
+addEventListener('keydown',e=>{if(document.querySelector('#sloop:not([hidden]),#v3d:not([hidden])'))return;if(sel==null||/TEXTAREA|SELECT/.test(e.target.tagName)||(e.target.tagName==='INPUT'&&!/checkbox|radio/.test(e.target.type)))return;const it=items.find(i=>i.id===sel);if(!it||(it.t!=='pw'&&!movable()))return;const st=.05,k={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,st],ArrowDown:[0,-st]}[e.key];
+  if(k){it.x+=k[0];it.y+=k[1];e.preventDefault();draw()}else if(e.key==='r'||e.key==='R'){(e.shiftKey?turnBack:turn)(it);if(drag&&!rotTip.hidden)rotTip.textContent=`${name(it)}: ${Math.round(norm(it.r))}°`;draw()}else if(e.key==='Delete'||e.key==='Backspace'){items=items.filter(i=>i!==it);sel=null;draw()}});
 
 // ---------- palletwagen rijden ----------
 const PW={rear:-.6,front:.7};let keys={},trail=[],lastT=null,raf=0,bump=0,tPrev=0;
@@ -398,6 +412,13 @@ let demoT=0;function demo(c){const it=pwItem();if(!it)return;clearInterval(demoT
     Object.assign(it,c2);trail.push(shapes(it).body);draw();document.getElementById('dstat').textContent='Voorbeeldroute rijdt…'},60)}
 document.getElementById('demoD').addEventListener('click',()=>demo('D'));
 // Sloopmodus: 3D-spel, pas geladen als je het opent
+// 3D-weergave van de indeling (los van het spel), pas geladen als je hem opent
+document.getElementById('view3dBtn').addEventListener('click',async e=>{const b=e.currentTarget,t=b.textContent;b.disabled=true;b.textContent='3D laden…';
+  try{const m=await import('./view3d.js');const show=items.filter(i=>i.t!=='pw'||document.getElementById('pwOn').checked),zones=[];
+    for(const it of show){if(it.t==='pw')continue;const s=shapes(it);if(s.front)zones.push({k:'front',pts:s.front});if(s.back)zones.push({k:'back',pts:s.back});if(s.left)zones.push({k:'side',pts:s.left});if(s.right)zones.push({k:'side',pts:s.right})}
+    m.open({pts:G.pts,col:G.col,dx:val('dx'),dw:val('dw'),zones,items:show.map(i=>({t:i.t,x:i.x,y:i.y,r:i.r,w:F[i.t].w(),d:F[i.t].d(),name:name(i),short:short(i)}))})}
+  catch(err){console.error(err);alert('De 3D-weergave kon niet worden geladen in deze browser (WebGL nodig).')}
+  finally{b.disabled=false;b.textContent=t}});
 document.getElementById('sloopBtn').addEventListener('click',async e=>{const b=e.currentTarget,t=b.textContent;b.disabled=true;b.textContent='Spel laden…';
   try{const m=await import('./game.js');m.open({pts:G.pts,col:G.col,dx:val('dx'),dw:val('dw'),items:items.filter(i=>i.t!=='pw').map(i=>({t:i.t,x:i.x,y:i.y,r:i.r,w:F[i.t].w(),d:F[i.t].d(),name:name(i)}))})}
   catch(err){console.error(err);document.getElementById('dstat').textContent='Het spel kon niet worden geladen in deze browser (3D/WebGL nodig).'}
@@ -406,7 +427,7 @@ function layUI(){const nl=n=>n===0?'zonder steken':n+'× steken';document.queryS
   const L=LAYOUTS[curLay];document.getElementById('layInfo').innerHTML=`<b>Indeling ${curLay}.</b> ${L.d}<br>Pallet onder S1+2: ${nl(L.r.D.sw)}, ${String(L.r.D.len).replace('.',',')} m rijden, ${Math.round(L.r.D.m*100)} cm speling rondom. Pallet onder S3: ${nl(L.r.S.sw)}, ${String(L.r.S.len).replace('.',',')} m rijden, ${Math.round(L.r.S.m*100)} cm speling.`}
 document.querySelectorAll('#lays button').forEach(b=>b.addEventListener('click',()=>{curLay=b.dataset.l;try{localStorage.setItem('ruimte190-lay2',curLay)}catch(e){}preset();layUI()}));
 const KM={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
-addEventListener('keydown',e=>{if(document.querySelector('#sloop:not([hidden])'))return;const cur=items.find(i=>i.id===sel);if(cur&&cur.t!=='pw'&&movable())return;const it=pwItem();if(!it||!KM[e.key]||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;e.preventDefault();e.stopImmediatePropagation();if(!keys[KM[e.key]])press(KM[e.key],true)},true);
+addEventListener('keydown',e=>{if(document.querySelector('#sloop:not([hidden]),#v3d:not([hidden])'))return;const cur=items.find(i=>i.id===sel);if(cur&&cur.t!=='pw'&&movable())return;const it=pwItem();if(!it||!KM[e.key]||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;e.preventDefault();e.stopImmediatePropagation();if(!keys[KM[e.key]])press(KM[e.key],true)},true);
 addEventListener('keyup',e=>{if(KM[e.key])press(KM[e.key],false)});
 addEventListener('blur',()=>{keys={}});
 function addItem(t){const p=G.pts,B=val('B')||2.46;items.push({id:nid++,t,x:B/2,y:1.8,r:t==='shelf'?90:0});sel=nid-1;draw()}
