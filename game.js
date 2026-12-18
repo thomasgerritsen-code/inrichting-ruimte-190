@@ -28,6 +28,7 @@ export function open(plan) {
 
 function close() {
   stopGame();
+  if (sfx.eng) sfx.eng.g.gain.value = 0;
   ui.root.hidden = true;
   document.body.style.overflow = '';
 }
@@ -62,12 +63,21 @@ function buildUI() {
     #sloop .pad2{position:absolute;bottom:14px;left:14px}
     #sloop .pad button,#sloop .pad2 button{width:68px;height:60px;font-size:24px;touch-action:none;padding:0}
     #sloop .pad button.on,#sloop .pad2 button.on{background:#e0115f}
+    #sloop .pill.warn{color:#ff5c8d;animation:sl-pulse .5s infinite alternate}
+    #sloop .bar{display:block;width:90px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:4px;overflow:hidden}
+    #sloop .bar b{display:block;height:100%;width:100%;background:#ffd166;transition:width .15s}
+    #sloop .jarrow{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;pointer-events:none;display:flex;align-items:center;justify-content:center}
+    #sloop .jarrow svg{position:absolute;inset:0}
+    #sloop .jarrow span{position:relative;font:800 13px system-ui,sans-serif;color:#fff}
+    #sloop .jarrow.close{animation:sl-pulse .25s infinite alternate}
+    @keyframes sl-pulse{from{opacity:1}to{opacity:.45}}
     @media (hover:hover) and (pointer:fine){#sloop .pad,#sloop .pad2{opacity:.55}}
   </style>
   <canvas aria-label="3D-sloopspel in ruimte 1.90"></canvas>
   <div class="pops"></div>
-  <div class="hud"><div class="pill"><small>Schade</small><span data-s>€ 0</span></div><div class="pill"><small>Tijd</small><span data-t>1:00</span></div><div class="pill"><small>Record</small><span data-r>€ 0</span></div></div>
-  <div class="tr"><button type="button" data-view>Bovenaanzicht</button><button type="button" data-restart>Opnieuw</button><button type="button" data-close>Sluiten</button></div>
+  <div class="hud"><div class="pill"><small>Schade</small><span data-s>€ 0</span></div><div class="pill" data-tp><small>Tijd</small><span data-t>1:00</span></div><div class="pill"><small>Record</small><span data-r>€ 0</span></div><div class="pill" data-jp hidden><small>Jack</small><span data-js>loopt</span><i class="bar"><b data-jb></b></i></div><div class="pill" data-cp hidden><small>Combo</small><span data-c>×1</span></div></div>
+  <div class="jarrow" data-ja hidden><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="20" fill="#d0102a" stroke="#fff" stroke-width="2"/><path data-jah d="M27 2 L36 14 L18 14 Z" fill="#fff"/></svg><span>JACK</span></div>
+  <div class="tr"><button type="button" data-snd aria-pressed="true">Geluid aan</button><button type="button" data-view>Bovenaanzicht</button><button type="button" data-restart>Opnieuw</button><button type="button" data-close>Sluiten</button></div>
   <div class="pad" aria-label="Besturing">
     <button type="button" data-k="up" style="grid-area:u" aria-label="Vooruit">↑</button>
     <button type="button" data-k="left" style="grid-area:l" aria-label="Links">←</button>
@@ -78,9 +88,13 @@ function buildUI() {
   <div class="card" data-card><div></div></div>`;
   document.body.appendChild(root);
   const q = s => root.querySelector(s);
-  const u = {root, canvas: q('canvas'), pops: q('.pops'), sEl: q('[data-s]'), tEl: q('[data-t]'), rEl: q('[data-r]'), card: q('[data-card]'), keys: {}};
+  const u = {root, canvas: q('canvas'), pops: q('.pops'), sEl: q('[data-s]'), tEl: q('[data-t]'), rEl: q('[data-r]'), card: q('[data-card]'), keys: {}, jp: q('[data-jp]'), js: q('[data-js]'), jb: q('[data-jb]'), cp: q('[data-cp]'), cEl: q('[data-c]'), tp: q('[data-tp]'), ja: q('[data-ja]'), jah: q('[data-jah]')};
   q('[data-close]').onclick = close;
   q('[data-restart]').onclick = () => startGame();
+  const sb = q('[data-snd]');
+  const sndLabel = () => { sb.textContent = sfx.on ? 'Geluid aan' : 'Geluid uit'; sb.setAttribute('aria-pressed', String(sfx.on)); };
+  sndLabel();
+  sb.onclick = () => { sfx.on = !sfx.on; try { localStorage.setItem(SND_KEY, sfx.on ? 'aan' : 'uit'); } catch (e) {} sndLabel(); if (sfx.on) audioInit(); else if (sfx.eng) sfx.eng.g.gain.value = 0; };
   q('[data-view]').onclick = e => { u.top = !u.top; e.target.textContent = u.top ? 'Achter de wagen' : 'Bovenaanzicht'; };
   root.querySelectorAll('[data-k]').forEach(b => {
     const k = b.dataset.k, set = on => { u.keys[k] = on; b.classList.toggle('on', on); };
@@ -93,6 +107,7 @@ function buildUI() {
     if (root.hidden) return;
     if (e.key === 'Escape') { close(); return; }
     if (e.code === 'KeyV') { q('[data-view]').click(); return; }
+    if (e.code === 'KeyM') { sb.click(); return; }
     if (e.code === 'Enter' && !u.card.hidden) { const b = u.card.querySelector('button.main'); if (b) b.click(); return; }
     const k = KM[e.code]; if (!k) return;
     e.preventDefault(); e.stopImmediatePropagation(); u.keys[k] = true;
@@ -132,8 +147,8 @@ function showIntro() {
   if (!state) buildWorld();
   card(`<h2>Sloopmodus</h2>
     <p>Rij met de palletwagen door ruimte 1.90 en maak in ${GAME_TIME} seconden zoveel mogelijk schade. Omgevallen kasten leveren een bonus op; de computers in U10 en U11 zijn het duurst.</p>
-    <p><b>Pas op voor manager Jack.</b> Hij komt je halen. Ontwijk hem, of rij hem met vaart omver (turbo!). Rij je te langzaam tegen hem aan, dan heeft hij je te pakken en is het spel voorbij.</p>
-    <div class="keys"><span><kbd>↑</kbd> <kbd>↓</kbd></span><span>vooruit (vorken voorop) en achteruit</span><span><kbd>←</kbd> <kbd>→</kbd></span><span>sturen</span><span><kbd>Shift</kbd> / <kbd>spatie</kbd></span><span>turbo</span><span><kbd>V</kbd></span><span>bovenaanzicht</span><span><kbd>Esc</kbd></span><span>stoppen</span></div>
+    <p><b>Pas op voor manager Jack.</b> Hij komt je halen. Ontwijk hem, of rij hem met vaart omver (turbo!). Rij je te langzaam tegen hem aan, dan heeft hij je te pakken en is het spel voorbij. Als hij gaat sprinten raakt hij daarna buiten adem: dat is je kans. Laat je hem op het nippertje achter je, dan krijg je een combobonus.</p>
+    <div class="keys"><span><kbd>↑</kbd> <kbd>↓</kbd></span><span>vooruit (vorken voorop) en achteruit</span><span><kbd>←</kbd> <kbd>→</kbd></span><span>sturen</span><span><kbd>Shift</kbd> / <kbd>spatie</kbd></span><span>turbo</span><span><kbd>V</kbd></span><span>bovenaanzicht</span><span><kbd>M</kbd></span><span>geluid aan/uit</span><span><kbd>Esc</kbd></span><span>stoppen</span></div>
     <p style="font-size:13px;opacity:.7">De kasten staan zoals in je huidige indeling. Alleen voor de grap: echte schade raden we af.</p>`, 'Start', () => startGame());
   loop();
 }
@@ -177,13 +192,15 @@ function buildWorld() {
   world.addBody(gb);
 
   // muren (doorzichtig, zodat je erover kijkt)
-  const wallMat = new L.MeshStandardMaterial({color: 0xe8ecf5, transparent: true, opacity: 0.28, roughness: 0.8, depthWrite: false});
-  const edgeMat = new L.LineBasicMaterial({color: 0xffffff});
+  const walls = [];
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i], b = pts[(i + 1) % pts.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len, nx = uy, ny = -ux, t = 0.2;
     const mx = (a[0] + b[0]) / 2 + nx * t / 2, my = (a[1] + b[1]) / 2 + ny * t / 2, ang = Math.atan2(uy, ux);
     const geo = new L.BoxGeometry(len + t, H_WALL, t);
+    const wallMat = new L.MeshStandardMaterial({color: 0xe8ecf5, transparent: true, opacity: 0.28, roughness: 0.8, depthWrite: false});
+    const edgeMat = new L.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: 1});
+    walls.push({a, b, mats: [wallMat, edgeMat], base: [0.28, 1], f: 1});
     const m = new L.Mesh(geo, wallMat);
     m.position.copy(W(mx, my, H_WALL / 2)); m.rotation.y = ang;
     scene.add(m);
@@ -200,6 +217,7 @@ function buildWorld() {
   const door = new L.Mesh(new L.BoxGeometry(plan.dw, 2.1, 0.06), doorMat);
   door.position.copy(W(plan.dx + plan.dw / 2, -0.04, 1.05)); door.castShadow = true;
   scene.add(door);
+  if (walls[0]) { walls[0].mats.push(doorMat); walls[0].base.push(0.35); }
   // kolom
   if (plan.col) {
     const c = plan.col, w = Math.abs(c[1][0] - c[0][0]), d = Math.abs(c[2][1] - c[1][1]);
@@ -280,11 +298,12 @@ function buildWorld() {
         : new L.MeshStandardMaterial({color: K.col, roughness: 0.6, metalness: 0.2});
       const m = new L.Mesh(new L.BoxGeometry(w, h, d), mats);
       grp.add(m);
+      const ledMat = Array.isArray(mats) ? mats[5] : null;
       if (it.t === 'vl') { // vlinderdeuren
         const line = new L.Mesh(new L.BoxGeometry(0.01, h - 0.1, 0.005), new L.MeshBasicMaterial({color: 0x1a2a5a}));
         line.position.set(0, 0, -(d / 2 + 0.003)); grp.add(line);
       }
-      add(body, grp, it.t, it.name).half = new L.Vec3(w / 2, h / 2, d / 2);
+      const tt = add(body, grp, it.t, it.name); tt.half = new L.Vec3(w / 2, h / 2, d / 2); tt.ledMat = ledMat;
     }
   }
 
@@ -319,7 +338,7 @@ function buildWorld() {
   }
 
   const jack = buildJack(scene, plan);
-  state = {jack, scene, cam, world, things, truck, truckMesh: tg, v: 0, steer: 0, score: 0, time: GAME_TIME, running: false, ended: false, last: 0, camPos: null, center: W(cx, cy), span};
+  state = {walls, fx: fxInit(scene), shake: 0, combo: 0, comboT: 0, lastSec: GAME_TIME, jack, scene, cam, world, things, truck, truckMesh: tg, v: 0, steer: 0, score: 0, time: GAME_TIME, running: false, ended: false, last: 0, camPos: null, center: W(cx, cy), span};
   resize();
 }
 
@@ -337,6 +356,8 @@ function startGame() {
   ui.pops.textContent = '';
   buildWorld();
   ui.card.hidden = true;
+  audioInit();
+  ui.jp.hidden = true; ui.cp.hidden = true; ui.ja.hidden = true; ui.tp.classList.remove('warn');
   state.running = true;
   state.startAt = performance.now();
   ui.sEl.textContent = eur(0);
@@ -347,13 +368,17 @@ function startGame() {
 // ---------- schade ----------
 function hit(t, e) {
   const s = state; if (!s || !s.running || performance.now() - s.startAt < 600) return;
-  const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
+  let v = Math.abs(e.contact.getImpactVelocityAlongNormal());
+  const byTruck = e.body === s.truck;
+  if (byTruck) v = Math.max(v, Math.abs(s.v) * 0.8); // ook schampen telt
   if (v < 0.9) return;
   const now = performance.now(); if (now < t.cd) return;
   t.cd = now + 250;
-  if (e.body === s.truck && t.kind !== 'box' && Math.abs(s.v) > 1.8 && !t.tipped) {
+  if (t.kind === 'box') play('doos', Math.min(1, v / 3));
+  else { play('bonk', Math.min(1, v / 4)); s.shake = Math.max(s.shake, Math.min(0.12, v * 0.025)); spawn(s, e.contact, 'spark', t.kind === 'rack' ? 8 : 3, t); }
+  if (byTruck && t.kind !== 'box' && Math.abs(s.v) > 1.3 && !t.tipped) {
     // arcade: een harde klap geeft de kast een duw hoog tegen de bovenkant, zodat hij kan omvallen
-    const yaw = yawOf(s.truck.quaternion), sg = Math.sign(s.v), f = t.body.mass * Math.abs(s.v) * 0.9;
+    const yaw = yawOf(s.truck.quaternion), sg = Math.sign(s.v), f = t.body.mass * (0.6 + Math.abs(s.v) * 0.65);
     const top = new L.Vec3(0, 0.9, 0); // relatief t.o.v. het zwaartepunt
     // kies een valrichting die niet tegen een muur aan ligt
     const fx = Math.cos(yaw) * sg, fz = -Math.sin(yaw) * sg, G = s.jack.grid, B = t.body;
@@ -361,13 +386,14 @@ function hit(t, e) {
     for (const [ax, az] of (t.kind === 'rack' ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : [[0, 1], [0, -1]])) {
       const w = new L.Vec3(); B.vectorToWorldFrame(new L.Vec3(ax, 0, az), w);
       const hl = Math.hypot(w.x, w.z); if (hl < 0.5) continue;
-      const ux = w.x / hl, uz = w.z / hl, px = B.position.x + ux * 1.3, py = -(B.position.z + uz * 1.3);
+      const ux = w.x / hl, uz = w.z / hl, px = B.position.x + ux * 1.0, py = -(B.position.z + uz * 1.0);
       const ci = Math.floor((px - G.x0) / G.c), cj = Math.floor((py - G.y0) / G.c);
       if (ci < 0 || cj < 0 || ci >= G.nx || cj >= G.ny || !G.stat[cj * G.nx + ci]) continue;
       const d = ux * fx + uz * fz; if (d > bd) { bd = d; best = [ux, uz]; }
     }
     const [dx, dz] = best || [fx, fz];
     (s.kicks || (s.kicks = [])).push([t.body, new L.Vec3(dx * f, 0, dz * f), top]);
+    t.fall = {dx, dz, until: performance.now() + 1100}; // blijf duwen tot hij echt valt
     s.v *= 0.35; // de wagen stuit terug
   }
   const K = KIND[t.kind], dmg = K.val * (v - 0.6) * (t.kind === 'box' ? 1 : 1.5);
@@ -379,7 +405,8 @@ function addScore(dmg, t, big, label, talk) {
   s.score += dmg;
   ui.sEl.textContent = eur(s.score);
   const p = t.body.position, v = new L.Vector3(p.x, p.y + 0.6, p.z).project(s.cam);
-  if (v.z > 1) return;
+  if (v.z > 1) { if (!talk) return; v.x = -v.x; v.y = -1; } // tekstballon van Jack achter je: onderin tonen
+  if (talk) { v.x = Math.max(-0.75, Math.min(0.75, v.x)); v.y = Math.max(-0.72, Math.min(0.8, v.y)); }
   const el = document.createElement('div');
   el.className = 'pop' + (big ? ' big' : '');
   el.textContent = talk ? label : (label ? label + ' ' : '') + '+' + eur(dmg);
@@ -393,13 +420,15 @@ function addScore(dmg, t, big, label, talk) {
 
 function endGame(reason) {
   const s = state; s.running = false; s.ended = true;
+  play('eind'); if (sfx.eng) sfx.eng.g.gain.value = 0;
+  ui.ja.hidden = true; ui.tp.classList.remove('warn');
   ui.keys = {};
   ui.root.querySelectorAll('[data-k]').forEach(b => b.classList.remove('on'));
   const old = record(), isRec = s.score > old;
   if (isRec) { try { localStorage.setItem(REC_KEY, String(Math.round(s.score))); } catch (e) {} }
   ui.rEl.textContent = eur(Math.max(old, s.score));
   const tipped = s.things.filter(t => t.tipped && t.kind !== 'box').length;
-  const jk = s.jack.knocks ? ` Jack ${s.jack.knocks}× platgereden.` : '';
+  const jk = (s.jack.knocks ? ` Jack ${s.jack.knocks}× platgereden.` : '') + (s.jack.dodges ? ` ${s.jack.dodges}× ontweken (beste combo ×${s.bestCombo}).` : '');
   card(`<h2>${reason === 'jack' ? 'Betrapt door Jack!' : 'Tijd om!'}</h2><div class="big">${eur(s.score)}</div>
     ${reason === 'jack' ? '<p>Manager Jack heeft je te pakken: <i>"Dit gaat van je loon af!"</i></p>' : ''}
     <p>${tipped ? `${tipped} ${tipped === 1 ? 'kast' : 'kasten'} omvergereden.` : 'Geen enkele kast omver. Meer gas!'}${jk} ${isRec ? '<b>Nieuw record!</b>' : `Record: ${eur(old)}.`}</p>`, 'Nog een keer', () => startGame());
@@ -417,6 +446,8 @@ function loop() {
       s.time -= dt;
       const sec = Math.max(0, Math.ceil(s.time));
       ui.tEl.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+      if (sec !== s.lastSec) { s.lastSec = sec; if (sec <= 10 && sec > 0) { play(sec % 2 ? 'tick' : 'sirene'); ui.tp.classList.add('warn'); } }
+      if (s.combo && now > s.comboT) { s.combo = 0; ui.cp.hidden = true; }
       drive(s, dt);
       jackStep(s, dt);
     }
@@ -428,16 +459,26 @@ function loop() {
       else if (s.lastOk) { T.position.x = s.lastOk[0]; T.position.z = s.lastOk[1]; T.velocity.set(0, 0, 0); s.v = 0; }
     }
     if (s.kicks) { for (const [b, imp, at] of s.kicks) { b.wakeUp(); b.applyImpulse(imp, at); } s.kicks = null; }
+    for (const t of s.things) {
+      if (!t.fall || t.tipped) continue;
+      if (now > t.fall.until) { t.fall = null; continue; }
+      const q = t.body.quaternion, uy = 1 - 2 * (q.x * q.x + q.z * q.z);
+      if (uy < 0.985) { const F = t.body.mass * 9.82 * 0.9; t.body.wakeUp(); t.body.applyForce(new L.Vec3(t.fall.dx * F, 0, t.fall.dz * F), new L.Vec3(0, 0.9, 0)); }
+    }
     // omgevallen kasten
     if (s.running) for (const t of s.things) {
       if (t.tipped || t.kind === 'box') continue;
       const up = new L.Vec3(); t.body.quaternion.vmult(new L.Vec3(0, 1, 0), up);
-      if (up.y < 0.8) { t.tipped = true; addScore(KIND[t.kind].tip, t, true, t.kind === 'rack' ? 'Computer omver!' : 'Omver!'); }
+      if (up.y < 0.8) { t.tipped = true; onTip(s, t); addScore(KIND[t.kind].tip, t, true, t.kind === 'rack' ? 'Computer omver!' : 'Omver!'); }
     }
     for (const t of s.things) { t.mesh.position.copy(t.body.position); t.mesh.quaternion.copy(t.body.quaternion); }
     s.truckMesh.position.copy(s.truck.position); s.truckMesh.quaternion.copy(s.truck.quaternion);
+    fxStep(s, dt, now);
+    engine(s);
     camera(s, dt);
+    fadeWalls(s, dt);
     ui.renderer.render(s.scene, s.cam);
+    jackHud(s);
     if (s.running && s.jack.caught) endGame('jack');
     else if (s.running && s.time <= 0) endGame();
     ui.raf = requestAnimationFrame(step);
@@ -470,13 +511,15 @@ function camera(s, dt) {
     pos = s.center.clone().add(new L.Vector3(0.01, s.span * 1.15 + 2, 0.01));
     look = s.center.clone();
   } else {
-    pos = new L.Vector3(T.position.x - fx * 3.4, 3.3, T.position.z - fz * 3.4);
-    look = new L.Vector3(T.position.x + fx * 1.6, 0.4, T.position.z + fz * 1.6);
+    pos = new L.Vector3(T.position.x - fx * 2.3, 3.5, T.position.z - fz * 2.3);
+    look = new L.Vector3(T.position.x + fx * 1.2, 0.2, T.position.z + fz * 1.2);
   }
   if (!s.camPos) { s.camPos = pos.clone(); s.look = look.clone(); }
   const a = Math.min(1, dt * 4);
   s.camPos.lerp(pos, a); s.look.lerp(look, a);
   s.cam.position.copy(s.camPos); s.cam.lookAt(s.look);
+  if (s.shake > 0.002) { const k = s.shake; s.cam.position.x += (Math.random() - .5) * k; s.cam.position.y += (Math.random() - .5) * k; s.cam.position.z += (Math.random() - .5) * k; s.cam.rotation.z += (Math.random() - .5) * k * 0.3; }
+  s.shake *= Math.exp(-dt * 7);
 }
 
 // ---------- manager Jack ----------
@@ -509,13 +552,13 @@ function buildJack(scene, plan) {
   for (const sd of [-1, 1]) { const b = box(0.02, 0.025, 0.09, 0x111111, 0.135, 1.68, sd * 0.06); b.rotation.x = sd * 0.5; box(0.02, 0.03, 0.03, 0x111111, 0.135, 1.63, sd * 0.06); }
   box(0.02, 0.03, 0.1, 0x6a1010, 0.135, 1.52, 0);           // boze mond
   // naambordje
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
-  const cx = cv.getContext('2d'); cx.fillStyle = '#d0102a'; cx.fillRect(0, 0, 256, 64); cx.fillStyle = '#fff'; cx.font = 'bold 34px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('MANAGER JACK', 128, 34);
+  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 64;
+  const cx = cv.getContext('2d'); cx.fillStyle = '#d0102a'; cx.fillRect(0, 0, 320, 64); cx.fillStyle = '#fff'; cx.font = 'bold 32px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('MANAGER JACK', 160, 34);
   const tex = new L.CanvasTexture(cv); tex.colorSpace = L.SRGBColorSpace;
-  const tag = new L.Mesh(new L.PlaneGeometry(0.7, 0.175), new L.MeshBasicMaterial({map: tex, transparent: true, depthTest: false}));
+  const tag = new L.Mesh(new L.PlaneGeometry(0.75, 0.15), new L.MeshBasicMaterial({map: tex, transparent: true, depthTest: false}));
   tag.renderOrder = 10; tag.visible = false;
   g.visible = false; scene.add(g, tag);
-  return {g, inner, legs, arms, head, tag, grid: {x0, y0, nx, ny, c, stat, free: stat.slice(), dist: new Int32Array(nx * ny)}, x: 0, y: 0, yaw: 0, active: false, down: 0, knocks: 0, speed: JACK.speed, phase: 0, nextPath: 0, nextTalk: 0, caught: false, mood: 0};
+  return {g, inner, legs, arms, head, tag, grid: {x0, y0, nx, ny, c, stat, free: stat.slice(), dist: new Int32Array(nx * ny)}, x: 0, y: 0, yaw: 0, active: false, down: 0, knocks: 0, dodges: 0, nearT: 0, stam: 0.4, mode: 'loopt', modeT: 0, speed: JACK.speed, phase: 0, nextPath: 0, nextTalk: 0, caught: false, mood: 0};
 }
 
 function jackFree(s) {
@@ -558,7 +601,7 @@ function jackField(s, tx, ty) {
 }
 
 function jackSay(s, text, big) {
-  const j = s.jack;
+  const j = s.jack; play('jack');
   addScore(0, {body: {position: {x: j.x, y: 1.5, z: -j.y}}}, big, text, true);
 }
 
@@ -575,8 +618,17 @@ function jackStep(s, dt) {
     const i = bk % G.nx; j.x = G.x0 + (i + .5) * G.c; j.y = G.y0 + ((bk - i) / G.nx + .5) * G.c;
     j.active = true; j.g.visible = true; j.tag.visible = true; j.nextTalk = now + 1500;
     jackSay(s, 'Manager Jack: "HEE! Wat gebeurt hier?!"', true);
+    ui.jp.hidden = false;
   }
-  j.speed = JACK.speed + el * 0.008 + j.knocks * 0.25;
+  j.speed = JACK.speed + el * 0.008 + j.knocks * 0.2;
+  // uithouding: sprinten als hij dichtbij is en fris, daarna buiten adem
+  const dist = Math.hypot(tx - j.x, ty - j.y);
+  if (j.down <= 0) {
+    if (j.mode === 'sprint') { j.stam -= dt * 0.38; if (j.stam <= 0) { j.stam = 0; j.mode = 'moe'; j.modeT = now + 2300; jackSay(s, '*hijg* *puf* ...even...'); } }
+    else if (j.mode === 'moe') { if (now > j.modeT) j.mode = 'loopt'; }
+    else { j.stam = Math.min(1, j.stam + dt * 0.22); if (j.stam >= 1 && dist < 5 && el > JACK.start + 3) { j.mode = 'sprint'; jackSay(s, 'Nu heb ik je!', true); play('sprint'); } }
+  }
+  if (j.mode === 'sprint') j.speed *= 1.75; else if (j.mode === 'moe') j.speed *= 0.4;
   if (j.down > 0) {
     j.down -= dt;
     j.inner.rotation.z = Math.min(j.inner.rotation.z + dt * 8, Math.PI / 2);
@@ -604,19 +656,27 @@ function jackStep(s, dt) {
     j.legs[0].rotation.z = Math.sin(j.phase) * 0.6; j.legs[1].rotation.z = -Math.sin(j.phase) * 0.6;
     j.arms[0].rotation.z = -Math.sin(j.phase) * 0.5 + 0.2; j.arms[1].rotation.z = Math.sin(j.phase) * 0.5 + 0.2;
     j.arms[0].rotation.x = -0.6 - Math.abs(Math.sin(j.phase * 2)) * 0.4; // zwaaien van woede
-    if (now > j.nextTalk) { j.nextTalk = now + 3500 + Math.random() * 2500; jackSay(s, JACK.quotes[Math.floor(Math.random() * JACK.quotes.length)]); }
+    if (now > j.nextTalk && j.mode !== 'moe') { j.nextTalk = now + 3500 + Math.random() * 2500; jackSay(s, JACK.quotes[Math.floor(Math.random() * JACK.quotes.length)]); }
     j.grace = Math.max(0, (j.grace || 0) - dt);
     // botsing met de palletwagen
     const lp = new L.Vec3(); T.pointToLocalFrame(new L.Vec3(j.x, 0.2, -j.y), lp);
     const ox = Math.max(0, Math.abs(lp.x - 0.05) - 0.85), oz = Math.max(0, Math.abs(lp.z) - 0.4);
-    if (Math.hypot(ox, oz) < JACK.r) {
+    const gap = Math.hypot(ox, oz);
+    // op het nippertje ontwijken = combo
+    if (gap < 0.75 && gap >= JACK.r) j.nearT = now;
+    if (j.nearT && gap > 2.2) {
+      if (now - j.nearT < 2500) { j.dodges++; comboUp(s); addScore(250 * s.combo, {body: {position: {x: tx, y: 1, z: -ty}}}, true, `Ontweken! ×${s.combo}`); }
+      j.nearT = 0;
+    }
+    if (gap < JACK.r) {
       if (Math.abs(s.v) >= 1.6) {
-        j.knocks++; j.down = 3.5;
+        j.knocks++; j.down = 3.5; j.nearT = 0; j.mode = 'loopt'; j.stam = 0.3;
+        play('boing'); s.shake = Math.max(s.shake, 0.2); comboUp(s);
         const yaw = yawOf(T.quaternion), sg = Math.sign(s.v), nx = j.x + Math.cos(yaw) * 0.7 * sg, ny = j.y + Math.sin(yaw) * 0.7 * sg;
         const ci = Math.floor((nx - G.x0) / G.c), cj = Math.floor((ny - G.y0) / G.c);
         if (ci >= 0 && cj >= 0 && ci < G.nx && cj < G.ny && G.stat[cj * G.nx + ci]) { j.x = nx; j.y = ny; }
         j.yaw = yaw + Math.PI;
-        addScore(1000 * j.knocks, {body: {position: {x: j.x, y: 1, z: -j.y}}}, true, 'Jack ligt plat!');
+        addScore(1000 * j.knocks * s.combo, {body: {position: {x: j.x, y: 1, z: -j.y}}}, true, s.combo > 1 ? `Jack ligt plat! ×${s.combo}` : 'Jack ligt plat!');
         s.v *= 0.5;
       } else if (!j.grace) j.caught = true;
     }
@@ -625,4 +685,175 @@ function jackStep(s, dt) {
   j.head.material.color.setRGB(0.91, 0.71 - red * 0.4, 0.54 - red * 0.35);
   j.g.position.set(j.x, 0, -j.y); j.g.rotation.y = j.yaw;
   j.tag.position.set(j.x, j.down > 0 ? 0.7 : 2.05, -j.y); j.tag.quaternion.copy(s.cam.quaternion);
+}
+
+// ---------- geluid (alles ter plekke gesynthetiseerd, geen bestanden) ----------
+const SND_KEY = 'ruimte190-sloop-geluid';
+const sfx = {ctx: null, on: (() => { try { return localStorage.getItem(SND_KEY) !== 'uit'; } catch (e) { return true; } })(), master: null, noise: null, eng: null, last: {}};
+
+function audioInit() {
+  if (!sfx.on) return;
+  if (sfx.ctx) { if (sfx.ctx.state === 'suspended') sfx.ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const c = sfx.ctx = new AC();
+  sfx.master = c.createGain(); sfx.master.gain.value = 0.55; sfx.master.connect(c.destination);
+  const buf = c.createBuffer(1, c.sampleRate, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  sfx.noise = buf;
+  // elektrische motor van de palletwagen
+  const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+  o.type = 'sawtooth'; o.frequency.value = 50; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0;
+  o.connect(f); f.connect(g); g.connect(sfx.master); o.start();
+  sfx.eng = {o, f, g};
+}
+
+function sNoise(t0, dur, freq, vol, type = 'lowpass') {
+  const c = sfx.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = sfx.noise; f.type = type; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(sfx.master); src.start(t0, Math.random() * 0.5); src.stop(t0 + dur);
+}
+function sTone(t0, dur, f0, f1, vol, type = 'sine') {
+  const c = sfx.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g); g.connect(sfx.master); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+
+function play(kind, k = 1) {
+  if (!sfx.ctx || !sfx.on) return;
+  const t = sfx.ctx.currentTime, gap = {bonk: 0.07, doos: 0.05, zap: 0.25, jack: 0.4}[kind] || 0;
+  if (gap && t - (sfx.last[kind] || 0) < gap) return;
+  sfx.last[kind] = t;
+  switch (kind) {
+    case 'bonk': sNoise(t, 0.2, 400 + 400 * k, 0.3 * k); sTone(t, 0.16, 150, 55, 0.3 * k); break;
+    case 'doos': sNoise(t, 0.12, 900 + 600 * Math.random(), 0.14 * k, 'bandpass'); break;
+    case 'crash': sNoise(t, 1.0, 900, 0.55); sNoise(t + 0.04, 0.7, 3200, 0.18, 'highpass'); sTone(t, 0.6, 120, 38, 0.45); for (let i = 1; i < 4; i++) sNoise(t + i * 0.11, 0.15, 2500, 0.12, 'bandpass'); break;
+    case 'zap': for (let i = 0; i < 5; i++) sTone(t + i * 0.06, 0.05, 1500 + Math.random() * 2000, 300, 0.09 * k, 'square'); sNoise(t, 0.35, 5000, 0.12 * k, 'highpass'); break;
+    case 'jack': { const f0 = 160 + Math.random() * 50; sTone(t, 0.12, f0, f0 * 1.6, 0.16, 'sawtooth'); sTone(t + 0.13, 0.24, f0 * 1.5, f0 * 0.8, 0.16, 'sawtooth'); break; }
+    case 'boing': sTone(t, 0.55, 160, 720, 0.28, 'triangle'); sNoise(t, 0.25, 350, 0.35); break;
+    case 'sprint': sTone(t, 0.35, 220, 480, 0.13, 'sawtooth'); break;
+    case 'tick': sTone(t, 0.08, 1250, 1250, 0.1, 'square'); break;
+    case 'sirene': sTone(t, 0.42, 620, 940, 0.1, 'sawtooth'); sTone(t + 0.42, 0.42, 940, 620, 0.1, 'sawtooth'); break;
+    case 'combo': sTone(t, 0.08, 880, 880, 0.14, 'triangle'); sTone(t + 0.08, 0.14, 1320, 1320, 0.14, 'triangle'); break;
+    case 'eind': sTone(t, 0.7, 420, 90, 0.22, 'sawtooth'); break;
+  }
+}
+
+function engine(s) {
+  if (!sfx.eng || !sfx.on) return;
+  const v = Math.abs(s.v), t = sfx.ctx.currentTime;
+  sfx.eng.o.frequency.setTargetAtTime(45 + v * 42, t, 0.08);
+  sfx.eng.f.frequency.setTargetAtTime(300 + v * 260, t, 0.08);
+  sfx.eng.g.gain.setTargetAtTime(s.running ? 0.025 + v * 0.02 : 0, t, 0.1);
+}
+
+// ---------- effecten: vonken, rook, stof ----------
+function fxInit(scene) {
+  return {scene, list: [], geo: new L.BoxGeometry(1, 1, 1),
+    spark: [0xffe066, 0xffa31a, 0xffffff].map(c => new L.MeshBasicMaterial({color: c}))};
+}
+
+function spawn(s, at, kind, n, t) {
+  const F = s.fx; if (!F || F.list.length > 260) return;
+  let p;
+  if (at && at.ri) { const b = at.bi; p = {x: b.position.x + at.ri.x, y: b.position.y + at.ri.y, z: b.position.z + at.ri.z}; }
+  else p = at;
+  for (let i = 0; i < n; i++) {
+    let m, v, life, size;
+    if (kind === 'spark') {
+      m = new L.Mesh(F.geo, F.spark[i % 3]); size = 0.025 + Math.random() * 0.02; life = 0.4 + Math.random() * 0.5;
+      v = {x: (Math.random() - .5) * 5, y: 1 + Math.random() * 3.5, z: (Math.random() - .5) * 5};
+    } else {
+      const smoke = kind === 'smoke';
+      m = new L.Mesh(F.geo, new L.MeshBasicMaterial({color: smoke ? 0x3a3d44 : 0xc9b79a, transparent: true, opacity: 0.5, depthWrite: false}));
+      size = smoke ? 0.18 + Math.random() * 0.12 : 0.15 + Math.random() * 0.15; life = smoke ? 1.8 + Math.random() : 0.7 + Math.random() * 0.4;
+      v = smoke ? {x: (Math.random() - .5) * 0.3, y: 0.5 + Math.random() * 0.4, z: (Math.random() - .5) * 0.3} : {x: (Math.random() - .5) * 2.4, y: 0.2 + Math.random() * 0.5, z: (Math.random() - .5) * 2.4};
+      m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+    }
+    m.position.set(p.x + (Math.random() - .5) * 0.1, p.y + (Math.random() - .5) * 0.1, p.z + (Math.random() - .5) * 0.1);
+    m.scale.setScalar(size);
+    F.scene.add(m);
+    F.list.push({m, v, life, max: life, size, kind});
+  }
+}
+
+function fxStep(s, dt, now) {
+  const F = s.fx;
+  for (let i = F.list.length - 1; i >= 0; i--) {
+    const P = F.list[i]; P.life -= dt;
+    if (P.life <= 0) { F.scene.remove(P.m); if (P.kind !== 'spark') P.m.material.dispose(); F.list.splice(i, 1); continue; }
+    const m = P.m, a = P.life / P.max;
+    m.position.x += P.v.x * dt; m.position.y += P.v.y * dt; m.position.z += P.v.z * dt;
+    if (P.kind === 'spark') { P.v.y -= 9.8 * dt; if (m.position.y < 0.02) { m.position.y = 0.02; P.v.y *= -0.3; P.v.x *= 0.6; P.v.z *= 0.6; } m.scale.setScalar(P.size * (0.4 + a)); }
+    else { m.scale.setScalar(P.size * (1 + (1 - a) * (P.kind === 'smoke' ? 3.5 : 2))); m.material.opacity = 0.5 * a; P.v.x *= 1 - dt * 1.5; P.v.z *= 1 - dt * 1.5; m.rotation.y += dt; }
+  }
+  // kapotte computers blijven roken en vonken
+  for (const t of s.things) {
+    if (!t.broken) continue;
+    const top = new L.Vec3(); t.body.pointToWorldFrame(new L.Vec3(0, t.half.y * 0.7, 0), top);
+    if (now > t.smokeT) { t.smokeT = now + 140; spawn(s, top, 'smoke', 1); }
+    if (now > t.sparkT) { t.sparkT = now + 500 + Math.random() * 1100; spawn(s, top, 'spark', 10); if (Math.random() < 0.5) play('zap', 0.6); }
+    if (t.ledMat) t.ledMat.emissive.setHex(Math.sin(now / 90) > 0 ? 0x661010 : 0x110000);
+  }
+}
+
+function onTip(s, t) {
+  const p = t.body.position;
+  play('crash'); s.shake = Math.max(s.shake, t.kind === 'rack' ? 0.4 : 0.28);
+  spawn(s, {x: p.x, y: 0.1, z: p.z}, 'dust', 14);
+  if (t.kind === 'rack') { play('zap'); t.broken = true; t.smokeT = 0; t.sparkT = 0; spawn(s, {x: p.x, y: p.y + 0.5, z: p.z}, 'spark', 30); }
+  if (t.kind === 'shelf' || t.kind === 'shelf2') {
+    // dozen vliegen eraf
+    for (const b of s.things) {
+      if (b.kind !== 'box') continue;
+      const dx = b.body.position.x - p.x, dz = b.body.position.z - p.z;
+      if (dx * dx + dz * dz > 6.5 || b.body.position.y < 0.5) continue;
+      b.body.wakeUp();
+      b.body.applyImpulse(new L.Vec3((Math.random() - .5) * 3 * b.body.mass, (1 + Math.random() * 2) * b.body.mass, (Math.random() - .5) * 3 * b.body.mass), new L.Vec3(0.05, 0.05, 0));
+    }
+  }
+}
+
+function comboUp(s) {
+  s.combo = Math.min(9, s.combo + 1); s.comboT = performance.now() + 10000;
+  s.bestCombo = Math.max(s.bestCombo || 1, s.combo);
+  if (s.combo > 1) { ui.cp.hidden = false; ui.cEl.textContent = '×' + s.combo; play('combo'); }
+}
+
+// ---------- muren tussen camera en wagen vervagen ----------
+function segX(p1, p2, a, b) {
+  const d = (p2[0] - p1[0]) * (b[1] - a[1]) - (p2[1] - p1[1]) * (b[0] - a[0]); if (Math.abs(d) < 1e-9) return false;
+  const u = ((a[0] - p1[0]) * (b[1] - a[1]) - (a[1] - p1[1]) * (b[0] - a[0])) / d, w = ((a[0] - p1[0]) * (p2[1] - p1[1]) - (a[1] - p1[1]) * (p2[0] - p1[0])) / d;
+  return u > 0 && u < 1 && w > -0.05 && w < 1.05;
+}
+function fadeWalls(s, dt) {
+  const c = [s.cam.position.x, -s.cam.position.z], T = s.truck, tp = [T.position.x, -T.position.z];
+  const yaw = yawOf(T.quaternion), ahead = [tp[0] + Math.cos(yaw) * 1.4, tp[1] + Math.sin(yaw) * 1.4];
+  for (const w of s.walls) {
+    const block = !ui.top && (segX(c, tp, w.a, w.b) || segX(c, ahead, w.a, w.b));
+    w.f += ((block ? 0.08 : 1) - w.f) * Math.min(1, dt * 8);
+    w.mats.forEach((m, i) => { m.opacity = w.base[i] * (i === 1 ? Math.max(0.15, w.f) : w.f); });
+  }
+}
+
+// ---------- HUD voor Jack: uithouding en pijl als hij buiten beeld is ----------
+function jackHud(s) {
+  const j = s.jack;
+  if (!s.running || !j.active) { ui.ja.hidden = true; return; }
+  ui.js.textContent = j.down > 0 ? 'ligt plat' : j.mode === 'sprint' ? 'SPRINT!' : j.mode === 'moe' ? 'buiten adem' : 'loopt';
+  ui.jb.style.width = Math.round((j.down > 0 ? 0 : j.stam) * 100) + '%';
+  ui.jb.style.background = j.mode === 'sprint' ? '#ff5c8d' : j.mode === 'moe' ? '#7a8199' : '#ffd166';
+  ui.jp.classList.toggle('warn', j.mode === 'sprint' && j.down <= 0);
+  const p = new L.Vector3(j.x, 1.1, -j.y).project(s.cam), behind = p.z > 1;
+  let x = behind ? -p.x : p.x, y = behind ? -p.y : p.y;
+  const off = behind || Math.abs(x) > 0.92 || Math.abs(y) > 0.92;
+  if (!off || j.down > 0) { ui.ja.hidden = true; return; }
+  const k = 0.86 / Math.max(Math.abs(x), Math.abs(y), 1e-3); x *= k; y *= k;
+  const W2 = ui.root.clientWidth / 2, H2 = ui.root.clientHeight / 2;
+  ui.ja.hidden = false;
+  ui.ja.style.left = (W2 + x * W2) + 'px'; ui.ja.style.top = (H2 - y * H2) + 'px';
+  ui.jah.setAttribute('transform', `rotate(${Math.atan2(x, y) * 180 / Math.PI} 27 27)`);
+  const d = Math.hypot(s.truck.position.x - j.x, -s.truck.position.z - j.y);
+  ui.ja.classList.toggle('close', d < 3);
 }
