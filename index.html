@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plattegrond ruimte 1.90</title>
+<meta name="claude:search" content="Interactieve 2D plattegrond op schaal van een schuine kantoorruimte met een rechthoekig deel en een diagonale vleugel naar een kopwand, en een dubbele deur naar buiten in de gevel. De vorm is exact overgetrokken van een ingescande bouwtekening, die als oranje overlay precies over de plattegrond gelegd kan worden.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e8ecf6);--band:#0b1f4b;--acc:#e0115f;--mute:light-dark(#5b6785,#9aa6c4);--line:light-dark(#d9deea,#1d2a4d);--panel:light-dark(#f4f6fb,#0d1a3a);--wall:light-dark(#0b1f4b,#e8ecf6);--floor:light-dark(#ffffff,#0a1533)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:22px 20px 20px}
+header div,main{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,5vw,46px)/1.05 "Red Hat Display",sans-serif;margin:0 0 6px}
+header p{margin:0;color:#c9d3ec;max-width:70ch}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;padding:20px 16px 40px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+#plan{width:100%;height:auto;max-height:82vh;display:block;background:var(--floor);border:1px solid var(--line)}
+.stats{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 0 0}
+.stats b{display:block;font:700 30px/1.1 "Red Hat Display",sans-serif}
+.stats span{color:var(--mute);font-size:14px}
+aside h2{font:700 20px/1.2 "Red Hat Display",sans-serif;margin:4px 0 10px}
+fieldset{border:0;padding:0;margin:0 0 18px;display:grid;gap:10px}
+legend{font-weight:600;margin-bottom:8px}
+label{display:grid;grid-template-columns:minmax(0,1fr) 112px;align-items:center;gap:10px;font-size:15px}
+label small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--acc)}
+input[type=range]{padding:0;accent-color:var(--acc)}
+.ov{background:var(--panel);border-radius:8px;padding:12px 14px}
+.ov label{grid-template-columns:minmax(0,1fr) 150px}
+input{font:16px "Red Hat Text",sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);width:100%;min-height:44px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.pen input{border-color:var(--acc);color:var(--acc);font-weight:600}
+button{font:600 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--mute);font-size:14px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:8px}
+.key i{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.tools button{flex:none}
+#planwrap{position:relative}
+#pad{position:absolute;right:8px;bottom:8px;display:grid;grid-template-areas:". u ." "l d r";gap:6px;z-index:2}
+#pad button{width:64px;min-height:56px;padding:0;font-size:22px;line-height:1;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+#pad button small{font-size:11px;font-weight:500;margin-top:2px}
+#lays button[aria-pressed=true]{background:var(--ink);color:#fff}
+#pad button.on{background:var(--ink);color:#fff}
+#pad [data-k]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#items{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+#items li{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:15px;cursor:pointer}
+#items li.sel{border-color:var(--acc)}
+#items li.bad{background:light-dark(#fde7ef,#3a0d20)}
+#items li span{flex:1}
+#items li button{min-height:36px;padding:0 10px;font-size:14px}
+.exl{list-style:none;margin:0;padding:0}
+.exl li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}
+.exl li span{flex:1;min-width:140px}.exl li small{display:block;color:var(--mute)}
+.exl li button{min-height:36px;padding:0 10px;font-size:14px}
+.exl li textarea{flex-basis:100%;font:12px monospace}
+#exName{font:15px "Red Hat Text",sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px}
+#plan .fi .rot{display:none;cursor:pointer}
+#plan .fi:hover .rot,#plan .fi.sel .rot{display:inline}
+#plan .rot:hover circle{fill:#eef3ff}
+.locked #items li button[data-a]{display:none}
+
+.warn{color:var(--acc);font-weight:600}
+svg.nodims .dm{display:none}
+.fi{cursor:grab}.fi:active{cursor:grabbing}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Inrichting ruimte 1.90</h1>
+<p>Stellingkasten U10 en U11 voor de computers van de versnellers, zoals op de tekening van de data-installatie, plus stelling S1+2 (aan elkaar vast), stelling S3 en 6 vlinderkasten. Alle mogelijke indelingen zijn doorgerekend: overal een vluchtroute van 85 cm, 80 cm vrij naast U10 en U11, en met de palletwagen kan een pallet onder de achterste stelling (S1+2) en onder S3. Stippelvlakken zijn vrije ruimte.</p>
+</div></header>
+<main>
+<section>
+<div id="planwrap"><div id="pad" aria-label="Palletwagen besturen">
+<button type="button" data-k="up" aria-label="Duwen" style="grid-area:u">↑<small>duwen</small></button>
+<button type="button" data-k="left" aria-label="Stuur links" style="grid-area:l">←<small>links</small></button>
+<button type="button" data-k="right" aria-label="Stuur rechts" style="grid-area:r">→<small>rechts</small></button>
+<button type="button" data-k="down" aria-label="Trekken" style="grid-area:d">↓<small>trekken</small></button>
+</div>
+<svg id="plan" class="nodims" role="img" aria-label="Plattegrond van ruimte 1.90 met maatvoering"></svg></div>
+<div class="key"><span><i style="background:var(--acc)"></i>gemeten</span><span><i style="background:var(--mute)"></i>afgeleid uit de scan</span><span><i style="background:#ff7a00"></i>scan</span><span>raster 50 cm</span></div>
+<div id="drive"><h2 style="margin:14px 0 0">Palletwagen rijden</h2>
+<p class="note" style="margin:4px 0 8px">Rijden: de pallet en de vorken kunnen onder de stellingen door, het wagenlijf bij de dissel niet. Pak de palletwagen met de muis (of je vinger) bij de dissel en sleep: hij rijdt mee zoals een echte palletwagen en stopt als hij ergens tegenaan komt. Shift + slepen zet hem vrij neer. Je kunt ook de pijlknoppen rechtsonder op de plattegrond ingedrukt houden, of de pijltjestoetsen (eerst één keer in de pagina klikken). ↑ duwen (vorken voorop), ↓ trekken (dissel voorop), ← → sturen. Het stuurwiel zit bij de dissel, zoals bij een echte palletwagen.</p>
+<div class="tools">
+<button type="button" id="straight">Stuur recht</button>
+<button type="button" id="pwReset">Terug naar deur</button>
+<button type="button" id="trailClr">Spoor wissen</button>
+<button type="button" id="demoD">Voorbeeldroute: pallet onder S1+2</button>
+<button type="button" id="demoS">Voorbeeldroute: pallet onder S3</button>
+</div>
+<p id="dstat" class="note"></p>
+</div>
+<div class="stats" id="stats"></div>
+</section>
+<aside>
+<fieldset class="ov"><legend>Scan als overlay</legend>
+<label for="ovOn"><span>Scan over de plattegrond<small>oranje lijnen, exact op schaal</small></span><input id="ovOn" type="checkbox"></label>
+<label for="ovOp"><span>Doorzichtigheid</span><input id="ovOp" type="range" min="0.1" max="1" step="0.05" value="0.9"></label>
+</fieldset>
+<h2>Inrichting</h2>
+<div class="tools">
+<button id="preset" type="button">Terug naar de gekozen indeling</button>
+</div>
+<p class="note" style="margin:6px 0">Kies een indeling. Alle drie hebben overal een vluchtroute van minimaal 85 cm naar de deur, en de pallet kan onder S1+2 (achterste stelling) en onder S3.</p>
+<div class="tools" id="lays"><button type="button" data-l="A">A (aanbevolen)</button><button type="button" data-l="B">B</button><button type="button" data-l="C">C</button></div>
+<p class="note" id="layInfo"></p>
+<details class="note" style="margin:4px 0 10px"><summary>Alle indelingen doorgerekend</summary>
+<p>Elke kast tegen een wand, in elke volgorde, in stappen van 10 cm: 34.102.384 indelingen voldoen aan alle vrije-ruimte-regels (80 cm naast U10 en U11, 1,10 m voor stellingen en vlinderkasten). Ze vallen in 46 vormen; in alle 46 staat S1+2 tegen de rechter schuine wand, dus dat is steeds de achterste stelling.</p>
+<p>Van elke vorm zijn 40 willekeurige varianten doorgerekend (1.832). <b>Vluchtroute van 85 cm</b> van elke kast en van beide zijkanten van U10 en U11 naar de deur: 100 varianten halen dat. Meestal valt het af op de gang tussen U10 en S1+2.</p>
+<p><b>Speling rondom de palletwagen:</b> met 10 cm komt de pallet in geen enkele van die 100 onder S1+2 (ook niet in de eerdere indelingen zonder vluchtroute-eis). Met 3 cm in 42, met 5 cm in 6, met 7 cm in geen. 5 cm is dus het maximum; de indelingen hier zijn daar de beste van.</p></details>
+<fieldset id="mine" style="margin:8px 0 12px"><legend>Mijn voorbeelden</legend>
+<p class="note" style="margin:2px 0 8px">Bewaar je eigen indeling. Voorbeelden staan in deze browser op dit apparaat; anderen zien ze niet. Wil je er een delen, stuur dan de deelcode.</p>
+<div class="tools" style="margin:6px 0"><input id="exName" type="text" maxlength="60" placeholder="Naam, bijv. Variant met S3 links" aria-label="Naam van het voorbeeld" style="flex:1;min-width:160px"><button type="button" id="exSave">Opslaan</button></div>
+<ul id="exList" class="exl"></ul>
+<details style="margin:6px 0"><summary class="note">Voorbeeld laden uit een deelcode</summary>
+<textarea id="exCode" rows="3" aria-label="Deelcode" placeholder="Plak hier een deelcode (begint met R190:)" style="width:100%;margin:6px 0;font:13px monospace"></textarea>
+<div class="tools" style="margin:0"><button type="button" id="exLoadCode">Laden</button><button type="button" id="exKeepCode">Laden en bewaren</button></div></details>
+<p class="note" id="exStat" aria-live="polite"></p>
+</fieldset>
+<label for="showDims"><span>Maatlijnen tonen</span><input id="showDims" type="checkbox"></label>
+<label for="escOn"><span>Vluchtroute 85 cm tonen<small>alle plekken waar een strook van 85 cm breed vanaf de deur kan komen</small></span><input id="escOn" type="checkbox"></label>
+<p class="note" id="escStat"></p>
+<fieldset style="margin-top:12px"><legend>Stellingkasten U10 en U11 (computers versnellers)</legend>
+<label for="rw"><span>Breedte rek<small>minimaal 80 cm</small></span><input id="rw" type="number" step="0.01" value="0.80"></label>
+<label for="rd"><span>Diepte rek<small>minimaal 90 cm</small></span><input id="rd" type="number" step="0.01" value="0.90"></label>
+<label for="rs"><span>Vrije ruimte zijkanten<small>minimaal 80 cm aan beide zijkanten, om de kast te bereiken</small></span><input id="rs" type="number" step="0.05" value="0.80"></label>
+<label for="rf"><span>Vrije ruimte voorzijde<small>0 = niet van voren bereikbaar</small></span><input id="rf" type="number" step="0.05" value="0"></label>
+<label for="rb"><span>Vrije ruimte achterzijde<small>0 = rug tegen de muur, zoals op de tekening</small></span><input id="rb" type="number" step="0.05" value="0"></label>
+</fieldset>
+<fieldset><legend>Opslag en palletwagen</legend>
+<label for="sa"><span>Pad voor stellingen en kasten<small>vrij voor de palletwagen en de deuren</small></span><input id="sa" type="number" step="0.05" value="1.10"></label>
+<label for="pwOn"><span>Palletwagen tonen<small>europallet 80 × 120 met wagen, ca. 80 × 160; sleep hem om te rijden</small></span><input id="pwOn" type="checkbox" checked></label>
+
+
+</fieldset>
+<label for="moveOn"><span>Kasten verplaatsen<small>uit = kasten schuiven niet bij aanraken of slepen; draaien met ↻ kan altijd</small></span><input id="moveOn" type="checkbox"></label>
+<p class="note" id="moveNote"></p>
+<p id="fstat" class="note"></p>
+<ul id="items"></ul>
+<h2 style="margin-top:22px">Maten</h2>
+<fieldset class="pen"><legend>Gemeten</legend>
+<label for="B"><span>Breedte bij de gevel<small>7,6 cm op de scan; bepaalt de schaal</small></span><input id="B" type="number" step="0.001" value="2.460"></label>
+<label for="Wt"><span>Breedte bij het toiletblok<small>van linker- tot rechterwand, net boven het toiletblok</small></span><input id="Wt" type="number" step="0.001" value="3.674"></label>
+<label for="K"><span>Kopwand<small>van hoek tot hoek</small></span><input id="K" type="number" step="0.001" value="2.784"></label>
+</fieldset>
+<fieldset><legend>Deur</legend>
+<label for="dw"><span>Dubbele deur, totale breedte<small>in de gevel, draait naar buiten</small></span><input id="dw" type="number" step="0.01" value="1.80"></label>
+<label for="dx"><span>Deur vanaf linkerwand<small>afstand tot de eerste deurpost</small></span><input id="dx" type="number" step="0.01" value="0.20"></label>
+</fieldset>
+<button id="reset" type="button">Terug naar standaard</button>
+<h2 style="margin-top:22px">Wandlengtes</h2>
+<table><thead><tr><th>Wand</th><th>Lengte</th></tr></thead><tbody id="walls"></tbody></table>
+<h2 style="margin-top:22px">Breedte schuine vleugel</h2>
+<table><thead><tr><th>Plek</th><th>Breedte</th></tr></thead><tbody id="widths"></tbody></table>
+<h2 style="margin-top:22px">Hoeken</h2>
+<table><thead><tr><th>Hoek</th><th>Graden</th></tr></thead><tbody id="angles"></tbody></table>
+<p class="note" id="scale"></p>
+
+</aside>
+</main>
+<script>
+{
+// Binnenhoeken van de ruimte in scanpixels (679 × 858), overgetrokken van de wandlijnen
+const PX=[[112,809.5],[296,809.5],[296,500],[590.26,171.72],[432.59,37.70],[29.5,530.7],[29.5,572],[112,572]];
+const NAMES=['Gevel (dubbele deur)','Rechterwand recht','Rechterwand schuin','Kopwand','Linkerwand schuin','Linkerwand kort','Toiletblok','Linkerwand recht'];
+const CORN=['Linksonder (gevel)','Rechtsonder (gevel)','Knik rechts','Kopwand rechts','Kopwand links','Knik links','Toiletblok buiten','Toiletblok binnen'];
+const COLPX=[278,790,296,809.5];
+const ARROW=[547-0.896*(415-220),415]; // plek van je pen-pijl op de rechter schuine wand
+const O=PX[0],PXB=PX[1][0]-PX[0][0],IMG=[679,858];
+const ids=['B','Wt','K','dw','dx'];
+const def={};ids.forEach(i=>def[i]=document.getElementById(i).value);
+const svg=document.getElementById('plan');
+const f=n=>n.toFixed(2).replace('.',','),f3=n=>n.toFixed(3).replace('.',','),f1=n=>n.toFixed(1).replace('.',',');
+const val=i=>parseFloat(document.getElementById(i).value)||0;
+function perp(q,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],t=((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(dx*dx+dy*dy),ft=[a[0]+t*dx,a[1]+t*dy];return [Math.hypot(q[0]-ft[0],q[1]-ft[1]),ft]}
+function draw(){
+  const B=val('B')||2.46,dw=val('dw'),dx=val('dx'),r=dw/2,s=PXB/B;
+  const M=p=>[(p[0]-O[0])/s,(O[1]-p[1])/s];
+  const pts=PX.map(M);
+  // gemeten maten verwerken: kopwand-lengte en de breedte boven het toiletblok
+  {const Wt=val('Wt'),K=val('K'),P3=pts[3],u=[pts[4][0]-P3[0],pts[4][1]-P3[1]],ul=Math.hypot(u[0],u[1]);
+   const d=[pts[5][0]-pts[4][0],pts[5][1]-pts[4][1]]; // richting linker schuine wand (uit de scan)
+   if(K>0)pts[4]=[P3[0]+u[0]/ul*K,P3[1]+u[1]/ul*K];
+   const jx=Wt>0?B-Wt:pts[5][0],t=(jx-pts[4][0])/d[0];
+   pts[5]=[jx,Math.max(pts[6][1],pts[4][1]+d[1]*t)];pts[6]=[jx,pts[6][1]];}
+  let A=0;pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length];A+=p[0]*q[1]-q[0]*p[1]});A=Math.abs(A)/2;
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  const pad=1.3,x0=Math.min(...xs)-pad,x1=Math.max(...xs)+pad,y0=Math.min(...ys)-Math.max(pad,r+1.7),y1=Math.max(...ys)+pad;
+  const P=p=>[p[0]*100,-p[1]*100];
+  const fs=Math.max(x1-x0,y1-y0)*100/42;
+  svg.setAttribute('viewBox',`${x0*100} ${-y1*100} ${(x1-x0)*100} ${(y1-y0)*100}`);
+  let g='';
+  for(let x=Math.ceil(x0*2)/2;x<=x1;x+=.5)g+=`<line x1="${x*100}" y1="${-y1*100}" x2="${x*100}" y2="${-y0*100}" stroke="var(--line)" stroke-width="${fs/16}"/>`;
+  for(let y=Math.ceil(y0*2)/2;y<=y1;y+=.5)g+=`<line x1="${x0*100}" y1="${-y*100}" x2="${x1*100}" y2="${-y*100}" stroke="var(--line)" stroke-width="${fs/16}"/>`;
+  g+=`<polygon points="${pts.map(P).map(p=>p.join(',')).join(' ')}" fill="var(--floor)" fill-opacity=".85" stroke="var(--wall)" stroke-width="${fs*.3}" stroke-linejoin="miter"/>`;
+  {const a=P([dx,0]),b=P([dx+dw,0]),m=P([dx+r,0]),la=P([dx,-r]),lb=P([dx+dw,-r]),sw=fs/7;
+  g+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--floor)" stroke-width="${fs*.4}"/>`;
+  g+=`<line x1="${a[0]}" y1="${a[1]}" x2="${la[0]}" y2="${la[1]}" stroke="var(--ink)" stroke-width="${sw*1.6}"/><line x1="${b[0]}" y1="${b[1]}" x2="${lb[0]}" y2="${lb[1]}" stroke="var(--ink)" stroke-width="${sw*1.6}"/>`;
+  g+=`<path d="M${m[0]} ${m[1]} A${r*100} ${r*100} 0 0 1 ${la[0]} ${la[1]} M${m[0]} ${m[1]} A${r*100} ${r*100} 0 0 0 ${lb[0]} ${lb[1]}" fill="none" stroke="var(--mute)" stroke-width="${sw}" stroke-dasharray="${fs/3} ${fs/5}"/>`;
+  const dt=P([dx+r,-r-1.2]);g+=`<text x="${dt[0]}" y="${dt[1]}" fill="var(--ink)" font-size="${fs*.85}" text-anchor="middle" font-family="Red Hat Text">dubbele deur ${f(dw)}, draait naar buiten</text>`;}
+  {const a=P(M([COLPX[0],COLPX[1]])),b=P(M([COLPX[2],COLPX[3]]));g+=`<rect x="${a[0]}" y="${a[1]}" width="${b[0]-a[0]}" height="${b[1]-a[1]}" fill="var(--mute)"/>`;}
+  const dim=(a,b,off,txt,colr)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<.05)return '';const nx=dy/l,ny=-dx/l;const A2=P([a[0]+nx*off,a[1]+ny*off]),B2=P([b[0]+nx*off,b[1]+ny*off]);const m=P([(a[0]+b[0])/2+nx*(off+.28),(a[1]+b[1])/2+ny*(off+.28)]);let ang=Math.atan2(B2[1]-A2[1],B2[0]-A2[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;const tk=p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${fs*.18}" fill="${colr}"/>`;return `<g class="dm"><line x1="${A2[0]}" y1="${A2[1]}" x2="${B2[0]}" y2="${B2[1]}" stroke="${colr}" stroke-width="${fs/10}"/>${tk(A2)}${tk(B2)}<text x="${m[0]}" y="${m[1]}" transform="rotate(${ang} ${m[0]} ${m[1]})" fill="${colr}" font-size="${fs}" font-family="Red Hat Text" font-weight="600" text-anchor="middle" dominant-baseline="middle">${txt}</text></g>`};
+  const rows=[];
+  pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]),pen=i===0||i===3;rows.push([NAMES[i],l,pen]);g+=dim(p,q,i===0?r+.3:.45,pen?f3(l):f(l),pen?'var(--acc)':'var(--mute)')});
+  // breedte vleugel op drie plekken (haaks op de rechter schuine wand)
+  const wl=[['Bij de knik',pts[2]],['Bij je pen-pijl',M(ARROW)],['Bij de kopwand',pts[3]]].map(([n,q])=>{const [d,ft]=perp(q,pts[4],pts[5]);return [n,d,q,ft]});
+  wl.forEach(([n,d,q,ft],i)=>{if(i===2)return;const a=P(q),b=P(ft),m=P([(q[0]+ft[0])/2,(q[1]+ft[1])/2]);let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
+    g+=`<g class="dm"><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--mute)" stroke-width="${fs/10}" stroke-dasharray="${fs/2} ${fs/4}"/><text x="${m[0]}" y="${m[1]}" dy="${-fs*.5}" transform="rotate(${ang} ${m[0]} ${m[1]})" fill="var(--mute)" font-size="${fs*.9}" font-weight="600" font-family="Red Hat Text" text-anchor="middle">${f(d)}</text></g>`});
+  {const a1=P([0,1.1]),a2=P([B,1.1]),at=P([B/2,1.38]);g+=`<g class="dm"><line x1="${a1[0]}" y1="${a1[1]}" x2="${a2[0]}" y2="${a2[1]}" stroke="var(--acc)" stroke-width="${fs/8}" stroke-dasharray="${fs/2} ${fs/4}"/><text x="${at[0]}" y="${at[1]}" fill="var(--acc)" font-size="${fs}" font-weight="600" font-family="Red Hat Text" text-anchor="middle">${f3(B)}</text></g>`;}
+  {const yy=(pts[6][1]+pts[5][1])/2,a1=P([pts[6][0],yy]),a2=P([B,yy]),at=P([(pts[6][0]+B)/2,yy+.25]);g+=`<g class="dm"><line x1="${a1[0]}" y1="${a1[1]}" x2="${a2[0]}" y2="${a2[1]}" stroke="var(--acc)" stroke-width="${fs/8}" stroke-dasharray="${fs/2} ${fs/4}"/><text x="${at[0]}" y="${at[1]}" fill="var(--acc)" font-size="${fs}" font-weight="600" font-family="Red Hat Text" text-anchor="middle">${f3(B-pts[6][0])}</text></g>`;}
+  {const lab=P([B/2,2.4]);if(!items.length)g+=`<text x="${lab[0]}" y="${lab[1]}" fill="var(--mute)" font-size="${fs*1.6}" font-family="Red Hat Display" font-weight="700" text-anchor="middle">1.90</text>`;}
+  if(document.getElementById('ovOn').checked){const k=100/s;g+=`<image href="scan.png" x="${-O[0]*k}" y="${-O[1]*k}" width="${IMG[0]*k}" height="${IMG[1]*k}" opacity="${val('ovOp')}"/>`}
+  G={pts,P,fs};g+=furn();
+  svg.innerHTML=g;
+  // binnenhoeken
+  const ang=pts.map((p,i)=>{const a=pts[(i+pts.length-1)%pts.length],b=pts[(i+1)%pts.length],u=[a[0]-p[0],a[1]-p[1]],v=[b[0]-p[0],b[1]-p[1]];let d=(Math.atan2(v[1],v[0])-Math.atan2(u[1],u[0]))*180/Math.PI;d=((d%360)+360)%360;return d});
+  const cw=ang.reduce((a,b)=>a+b,0)>180*(pts.length-2)+1;const inner=ang.map(d=>cw?360-d:d);
+  const per=rows.reduce((a,r)=>a+r[1],0);
+  document.getElementById('stats').innerHTML=`<div><b>${f(A)} m²</b><span>vloeroppervlak</span></div><div><b>${f(per)} m</b><span>totale wandlengte</span></div>`;
+  document.getElementById('walls').innerHTML=rows.map(r=>`<tr><td>${r[0]}${r[2]?' <span style="color:var(--acc)">●</span>':''}</td><td>${f(r[1])} m</td></tr>`).join('');
+  document.getElementById('widths').innerHTML=wl.map(w=>`<tr><td>${w[0]}</td><td>${f(w[1])} m</td></tr>`).join('');
+  document.getElementById('angles').innerHTML=inner.map((d,i)=>`<tr><td>${CORN[i]}</td><td>${f1(d)}°</td></tr>`).join('');
+  document.getElementById('scale').textContent=`Schaal: ${PXB} pixels op de scan = ${f3(B)} m, dus ${f1(s)} pixels per meter (op papier 7,6 cm = ${f3(B)} m, ongeveer 1:${Math.round(B/0.076)}). Afgeleide maten zijn zo nauwkeurig als de tekening: reken op een paar centimeter.`;
+}
+
+// ---------- inrichting ----------
+let G=null,items=[],sel=null,nid=1;
+const F={rack:{label:'Rek',w:()=>val('rw')||.8,d:()=>val('rd')||.9,fz:()=>val('rf'),bz:()=>val('rb'),sz:()=>val('rs'),col:'#e0115f'},
+         shelf:{label:'Stelling',w:()=>2.06,d:()=>.8,fz:()=>val('sa'),bz:()=>0,col:'#0a8f8f'},
+         shelf2:{label:'Stelling 1+2',w:()=>4.12,d:()=>.8,fz:()=>val('sa'),bz:()=>0,col:'#0a8f8f'},
+         vl:{label:'Vlinderkast',w:()=>1.0,d:()=>.52,fz:()=>val('sa'),bz:()=>0,col:'#3b6fd8'},
+         pw:{label:'Palletwagen',w:()=>.8,d:()=>1.6,fz:()=>0,bz:()=>0,col:'#7a8194'}};
+const rot=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a)];
+function quad(it,y0,y1){const t=F[it.t],w=t.w(),a=it.r*Math.PI/180;return [[-w/2,y0],[w/2,y0],[w/2,y1],[-w/2,y1]].map(p=>{const q=rot(p,a);return [it.x+q[0],it.y+q[1]]})}
+function quadX(it,x0,x1,y0,y1){const a=it.r*Math.PI/180;return [[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(p=>{const q=rot(p,a);return [it.x+q[0],it.y+q[1]]})}
+function shapes(it){const t=F[it.t],w=t.w(),d=t.d(),fz=t.fz(),bz=t.bz(),sz=t.sz?t.sz():0;return {body:quad(it,-d/2,d/2),front:fz>0?quad(it,d/2,d/2+fz):null,back:bz>0?quad(it,-d/2-bz,-d/2):null,
+  left:sz>0?quadX(it,-w/2-sz,-w/2,-d/2,d/2):null,right:sz>0?quadX(it,w/2,w/2+sz,-d/2,d/2):null}}
+function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function sat(A,B){for(const P of [A,B])for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],n=[a[1]-b[1],b[0]-a[0]];let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(const p of A){const v=p[0]*n[0]+p[1]*n[1];a0=Math.min(a0,v);a1=Math.max(a1,v)}for(const p of B){const v=p[0]*n[0]+p[1]*n[1];b0=Math.min(b0,v);b1=Math.max(b1,v)}if(a1<=b0+1e-4||b1<=a0+1e-4)return false}return true}
+function shrink(Q,e){const c=[(Q[0][0]+Q[2][0])/2,(Q[0][1]+Q[2][1])/2];return Q.map(p=>{const v=[p[0]-c[0],p[1]-c[1]],l=Math.hypot(...v);return [p[0]-v[0]/l*e,p[1]-v[1]/l*e]})}
+function inside(Q,poly){return shrink(Q,.005).every(p=>inPoly(p,poly))&&!poly.some(p=>inPoly(p,[]))&&!poly.some(v=>ptInQuad(v,shrink(Q,.005)))}
+function ptInQuad(p,Q){return inPoly(p,Q)}
+function check(){const poly=G.pts,col=G.col,res={};
+  const sh=items.map(shapes);
+  items.forEach((it,i)=>{if(it.t==='pw'&&!document.getElementById('pwOn').checked){res[it.id]=[];return}const s=sh[i],msg=[];
+    if(!inside(s.body,poly))msg.push('staat buiten de muren');
+    if(s.front&&!inside(s.front,poly))msg.push(it.t==='rack'?'te weinig ruimte aan de voorkant':'looppad loopt tegen een muur');
+    if(s.back&&!inside(s.back,poly))msg.push('te weinig ruimte aan de achterkant');
+    if((s.left&&!inside(s.left,poly))||(s.right&&!inside(s.right,poly)))msg.push('te weinig ruimte aan een zijkant');
+    if(sat(s.body,col))msg.push('raakt de kolom');
+    items.forEach((o,j)=>{if(i===j)return;const so=sh[j];
+      if(j>i&&it.t!=='pw'&&o.t!=='pw'&&sat(s.body,so.body))msg.push('overlapt '+name(o));
+      if(it.t==='pw'||o.t==='pw'){if(j>i&&false);}
+      else if(so.front&&sat(s.body,so.front))msg.push(o.t==='rack'?'staat in de vrije ruimte voor '+name(o):'staat in het pad voor '+name(o));
+      if(it.t!=='pw'&&so.back&&sat(s.body,so.back))msg.push('staat in de vrije ruimte achter '+name(o));
+      if(it.t!=='pw'&&((so.left&&sat(s.body,so.left))||(so.right&&sat(s.body,so.right))))msg.push('staat in de vrije ruimte naast '+name(o));
+});
+    res[it.id]=msg});
+  return res}
+function short(it){if(it.n)return it.n;if(it.t==='shelf2')return 'S1+2';if(it.t==='shelf'&&items.some(o=>o.t==='shelf2'))return 'S'+(items.filter(o=>o.t==='shelf').indexOf(it)+3);const n=items.filter(o=>o.t===it.t).indexOf(it)+1;return {rack:'R',shelf:'S',vl:'V',pw:'PW'}[it.t]+(it.t==='pw'?'':n)}
+function name(it){if(it.n)return it.n;if(it.t==='shelf2')return 'Stelling 1+2';if(it.t==='shelf'&&items.some(o=>o.t==='shelf2'))return 'Stelling '+(items.filter(o=>o.t==='shelf').indexOf(it)+3);const n=items.filter(o=>o.t===it.t).indexOf(it)+1;return F[it.t].label+' '+n}
+function poly2(Q,P){return Q.map(P).map(p=>p.join(',')).join(' ')}
+// Vluchtroute: middelpunten van een 85 cm brede strook (minstens 42,5 cm van muren en kasten), bereikbaar vanaf de deur.
+let escC={k:null};
+function escRoute(){const furnI=items.filter(i=>i.t!=='pw'),key=JSON.stringify(furnI.map(i=>[i.t,i.x,i.y,i.r]))+val('rs')+val('sa')+val('dx')+val('dw');if(escC.k===key)return escC.v;
+  const poly=G.pts,col=G.col,r=.425,h=.05,segs=[],add=P=>{for(let i=0;i<P.length;i++)segs.push([P[i],P[(i+1)%P.length]])};add(poly);add(col);const bodies=furnI.map(i=>shapes(i).body);bodies.forEach(add);
+  const dseg=(p,[a,b])=>{const vx=b[0]-a[0],vy=b[1]-a[1],l2=vx*vx+vy*vy;let t=((p[0]-a[0])*vx+(p[1]-a[1])*vy)/l2;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*vx,p[1]-a[1]-t*vy)};
+  const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),nx=Math.ceil((Math.max(...xs)-x0)/h)+1,ny=Math.ceil((Math.max(...ys)-y0)/h)+1,ok=new Uint8Array(nx*ny),re=new Uint8Array(nx*ny),co=new Uint8Array(nx*ny);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const p=[x0+i*h,y0+j*h];if(!inPoly(p,poly)||inPoly(p,col)||bodies.some(b=>inPoly(p,b)))continue;let m=1e9;for(const s of segs){m=Math.min(m,dseg(p,s));if(m<r)break}if(m>=r)ok[j*nx+i]=1}
+  const dx=val('dx'),dw=val('dw'),q=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const p=[x0+i*h,y0+j*h];if(ok[j*nx+i]&&p[1]<r+.06&&p[0]>=dx&&p[0]<=dx+dw){re[j*nx+i]=1;q.push(j*nx+i)}}
+  while(q.length){const k=q.pop(),i=k%nx,j=(k-i)/nx;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const i2=i+a,j2=j+b;if(i2<0||j2<0||i2>=nx||j2>=ny)continue;const k2=j2*nx+i2;if(ok[k2]&&!re[k2]){re[k2]=1;q.push(k2)}}}
+  const R=Math.round(r/h);for(let k=0;k<re.length;k++)if(re[k]){const i=k%nx,j=(k-i)/nx;for(let b=-R;b<=R;b++)for(let a=-R;a<=R;a++){if(a*a+b*b>R*R)continue;const i2=i+a,j2=j+b;if(i2>=0&&j2>=0&&i2<nx&&j2<ny)co[j2*nx+i2]=1}}
+  const zoneOk=Z=>{let n=0;const zx=Z.map(p=>p[0]),zy=Z.map(p=>p[1]);for(let j=Math.max(0,Math.floor((Math.min(...zy)-y0)/h));j<=Math.min(ny-1,Math.ceil((Math.max(...zy)-y0)/h));j++)for(let i=Math.max(0,Math.floor((Math.min(...zx)-x0)/h));i<=Math.min(nx-1,Math.ceil((Math.max(...zx)-x0)/h));i++)if(co[j*nx+i]&&inPoly([x0+i*h,y0+j*h],Z)&&++n>=8)return true;return false};
+  const fails=furnI.filter(it=>{const s=shapes(it),Z=it.t==='rack'?[s.left,s.right]:[s.front];return !Z.every(z=>z&&zoneOk(z))}).map(short);
+  const cells=[];for(let k=0;k<co.length;k++)if(co[k]&&inPoly([x0+(k%nx)*h,y0+((k-k%nx)/nx)*h],poly)){const i=k%nx,j=(k-i)/nx;cells.push([x0+i*h,y0+j*h])}
+  escC={k:key,v:{cells,fails,h}};return escC.v}
+function furn(){if(!G)return '';const {P,fs}=G,B=val('B')||2.46;
+  G.col=[[B-.24,0],[B,0],[B,.24],[B-.24,.24]];
+  const res=check();let g='';
+  if(document.getElementById('escOn').checked){const E=escRoute();const h=E.h;g+=`<path d="${E.cells.map(([x,y])=>{const a=P([x-h/2,y+h/2]),b=P([x+h/2,y-h/2]);return `M${a[0]},${a[1]}H${b[0]}V${b[1]}H${a[0]}Z`}).join('')}" fill="#ff8a00" fill-opacity=".22"/>`;
+    document.getElementById('escStat').innerHTML=E.fails.length?`<span class="warn">Geen vluchtroute van 85 cm bij: ${E.fails.join(', ')}.</span>`:'Vluchtroute van 85 cm vanaf elke kast en van beide zijkanten van U10 en U11.'}else document.getElementById('escStat').textContent='';
+  if(document.getElementById('pwOn').checked)trail.forEach(q=>g+=`<polygon points="${poly2(q,P)}" fill="none" stroke="#c89b5a" stroke-opacity=".35" stroke-width="${fs/14}"/>`);
+  items.forEach(it=>{const s=shapes(it),t=F[it.t],bad=res[it.id].length>0,c=bad?'#d4002a':t.col;
+    if(s.back)g+=`<polygon points="${poly2(s.back,P)}" fill="${t.col}" fill-opacity=".08" stroke="${t.col}" stroke-width="${fs/12}" stroke-dasharray="${fs/3} ${fs/4}"/>`;
+    for(const z of [s.left,s.right])if(z)g+=`<polygon points="${poly2(z,P)}" fill="${t.col}" fill-opacity=".12" stroke="${t.col}" stroke-width="${fs/12}" stroke-dasharray="${fs/3} ${fs/4}"/>`;
+    if(s.front)g+=`<polygon points="${poly2(s.front,P)}" fill="${t.col}" fill-opacity=".12" stroke="${t.col}" stroke-width="${fs/12}" stroke-dasharray="${fs/3} ${fs/4}"/>`;});
+  items.forEach(it=>{if(it.t==='pw'&&!document.getElementById('pwOn').checked)return;const s=shapes(it),t=F[it.t],bad=res[it.id].length>0,c=bad?'#d4002a':t.col,isS=sel===it.id;
+    if(it.t==='pw'){g+=drawPW(it,isS,bad);return}
+    const fr=[s.body[2],s.body[3]].map(P);
+    g+=`<g class="fi${isS?' sel':''}" data-id="${it.id}"><polygon points="${poly2(s.body,P)}" fill="${c}" fill-opacity="${bad?.55:.85}" stroke="${isS?'var(--ink)':c}" stroke-width="${isS?fs/4:fs/10}"/>`;
+    g+=`<line x1="${fr[0][0]}" y1="${fr[0][1]}" x2="${fr[1][0]}" y2="${fr[1][1]}" stroke="#fff" stroke-width="${fs/5}"/>`;
+    const cp=P([it.x,it.y]);let a=-it.r;while(a>90)a-=180;while(a<-90)a+=180;
+    g+=`<text x="${cp[0]}" y="${cp[1]}" transform="rotate(${a} ${cp[0]} ${cp[1]})" fill="#fff" font-size="${fs*.8}" font-weight="600" font-family="Red Hat Text" text-anchor="middle" dominant-baseline="middle" pointer-events="none">${short(it)}</text>`;
+    // draai-icoon: verschijnt bij aanwijzen (of als de kast geselecteerd is); klik = draaien
+    {const w=t.w(),q=rot([w/2-.24,0],it.r*Math.PI/180),ip=P([it.x+q[0],it.y+q[1]]),rr=fs*.95;
+     g+=`<g class="rot" data-id="${it.id}" role="button" aria-label="Draai ${name(it)}"><title>Draai ${name(it)}</title><circle cx="${ip[0]}" cy="${ip[1]}" r="${rr}" fill="#fff" stroke="var(--ink)" stroke-width="${fs/8}"/><text x="${ip[0]}" y="${ip[1]}" fill="var(--ink)" font-size="${rr*1.45}" font-weight="700" text-anchor="middle" dominant-baseline="central" pointer-events="none">↻</text></g>`}
+    g+=`</g>`});
+  clearTimeout(G.lt);G.lt=setTimeout(()=>list(check()));
+  return g}
+function list(res){const ul=document.getElementById('items');
+  ul.innerHTML=items.map(it=>`<li data-id="${it.id}" class="${sel===it.id?'sel':''} ${res[it.id].length?'bad':''}"><span><b>${name(it)}</b> ${F[it.t].w().toFixed(2).replace('.',',')} × ${F[it.t].d().toFixed(2).replace('.',',')} m${res[it.id].length?`<br><small class="warn">${[...new Set(res[it.id])].join('; ')}</small>`:''}</span><button type="button" data-a="r">Draai</button></li>`).join('');
+  const nb=Object.values(res).filter(m=>m.length).length;
+  document.getElementById('fstat').innerHTML=(nb?`<span class="warn">${nb} meubel${nb===1?'':'s'} met een probleem.</span>`:'Alles past.');
+  save()}
+function angles(){const p=G.pts,s=new Set();p.forEach((a,i)=>{const b=p[(i+1)%p.length];let d=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;for(let k=0;k<4;k++)s.add(Math.round((((d+90*k)%360)+360)%360*10)/10)});return [...s].sort((a,b)=>a-b)}
+function turn(it){const A=angles(),cur=((it.r%360)+360)%360;it.r=A.find(a=>a>cur+.5)??A[0]}
+// plaats tegen een wand: edge i, afstand s langs de wand, gap = afstand rug tot muur
+function onWall(t,i,s,gap){const p=G.pts,a=p[i],b=p[(i+1)%p.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],w=F[t].w(),d=F[t].d();
+  return {id:nid++,t,x:a[0]+u[0]*(s+w/2)+n[0]*(gap+d/2),y:a[1]+u[1]*(s+w/2)+n[1]*(gap+d/2),r:Math.atan2(u[1],u[0])*180/Math.PI}}
+function wl(i){const p=G.pts,a=p[i],b=p[(i+1)%p.length];return Math.hypot(b[0]-a[0],b[1]-a[1])}
+const LAYOUTS={"A":{"l":[["D",2,1.52],["V",4,0.32],["V",4,1.64],["V",4,2.96],["S",1,0.78],["V",1,2.86],["V",7,0.12],["V",7,2.04]],"d":"Aanbevolen. S1+2 rechts in de vleugel, 3 vlinderkasten links in de vleugel, S3 en 1 vlinderkast rechts in het rechte deel, 2 vlinderkasten links bij de deur.","r":{"D":{"sw":0,"len":10.5,"m":0.05,"p":[[1.1,1,0],[1.1,1.15,0],[1.1,1.3,0],[1.1,1.45,0],[1.1,1.6,0],[1.0626,1.7306,-3.31],[1.1075,1.8588,0],[1.0446,1.9467,-5.42],[0.9694,1.9828,-11.93],[1.0004,2.1296,-11.93],[1.0314,2.2763,-11.93],[1.0624,2.4231,-11.93],[1.0934,2.5699,-11.93],[1.1244,2.7166,-11.93],[1.1554,2.8634,-11.93],[1.1864,3.0101,-11.93],[1.2174,3.1569,-11.93],[1.2484,3.3037,-11.93],[1.2794,3.4504,-11.93],[1.3104,3.5972,-11.93],[1.3414,3.744,-11.93],[1.3318,3.8794,-15.23],[1.2638,3.9278,-21.74],[1.238,4.0328,-27.16],[1.2222,4.1397,-32.57],[1.261,4.2699,-35.88],[1.3072,4.3976,-39.18],[1.402,4.5138,-39.18],[1.4968,4.6301,-39.18],[1.5916,4.7464,-39.18],[1.6863,4.8626,-39.18],[1.7811,4.9789,-39.18],[1.8759,5.0952,-39.18],[1.9707,5.2115,-39.18],[2.0654,5.3277,-39.18],[2.1602,5.444,-39.18],[2.255,5.5603,-39.18],[2.3497,5.6765,-39.18],[2.4445,5.7928,-39.18],[2.5393,5.9091,-39.18],[2.6341,6.0253,-39.18],[2.7288,6.1416,-39.18],[2.8236,6.2579,-39.18],[2.9184,6.3741,-39.18],[3.0132,6.4904,-39.18],[3.0667,6.6152,-42.49],[3.1273,6.7368,-45.8],[3.1949,6.8546,-49.1],[3.3083,6.9528,-49.1],[3.3825,7.0666,-52.41],[3.4138,7.17,-57.82],[3.5408,7.2499,-57.82],[3.6314,7.3511,-61.13],[3.7277,7.4469,-64.43],[3.863,7.5116,-64.43],[3.9983,7.5763,-64.43],[4.1336,7.6411,-64.43],[4.2353,7.7311,-67.74],[4.342,7.8152,-71.04],[4.3438,7.8986,-77.55],[4.4161,7.9789,-82.97],[4.4352,8.0601,-89.48],[4.4633,8.1387,-95.99],[4.5002,8.2135,-102.5],[4.5453,8.2837,-109.01],[4.6489,8.3145,-114.43],[4.7075,8.3738,-120.94],[4.8152,8.3826,-126.35],[4.9233,8.3811,-131.77],[5.0352,8.2812,-131.77]]},"S":{"sw":2,"len":20.4,"m":0.03,"p":[[1.1,1,0],[1.0371,1.0879,-5.42],[1.0513,1.2372,-5.42],[1.0654,1.3866,-5.42],[1.0796,1.5359,-5.42],[1.0938,1.6852,-5.42],[1.1079,1.8346,-5.42],[1.0536,1.928,-10.83],[1.0415,2.0633,-14.14],[1.0781,2.2087,-14.14],[1.0737,2.3445,-17.44],[1.1601,2.4095,-12.03],[1.1507,2.545,-15.33],[1.1904,2.6897,-15.33],[1.261,2.8058,-12.03],[1.2922,2.9525,-12.03],[1.2829,3.088,-15.33],[1.3534,3.204,-12.03],[1.3441,3.3395,-15.33],[1.3067,3.4409,-20.75],[1.318,3.5763,-24.05],[1.3371,3.7108,-27.36],[1.406,3.844,-27.36],[1.475,3.9772,-27.36],[1.5439,4.1104,-27.36],[1.5285,4.2174,-32.77],[1.5677,4.3474,-36.08],[1.6561,4.4687,-36.08],[1.7444,4.5899,-36.08],[1.7911,4.7174,-39.39],[1.8451,4.8421,-42.69],[1.8585,4.9493,-48.11],[1.8277,5.0269,-54.62],[1.95,5.1137,-54.62],[2.0723,5.2006,-54.62],[2.2004,5.2457,-51.31],[2.3175,5.3395,-51.31],[2.4345,5.4332,-51.31],[2.5598,5.4857,-48.01],[2.6319,5.6008,-51.31],[2.749,5.6946,-51.31],[2.8275,5.8054,-54.62],[2.9498,5.8923,-54.62],[2.928,5.9728,-61.13],[2.9155,6.0553,-67.64],[2.9124,6.1386,-74.15],[2.9187,6.2218,-80.66],[2.9345,6.3037,-87.17],[2.9594,6.3833,-93.68],[2.9932,6.4596,-100.19],[3.1284,6.4733,-103.5],[3.2285,6.5139,-108.91],[3.3321,6.5449,-114.33],[3.3906,6.6043,-120.84],[3.412,6.6854,-127.35],[3.4426,6.7636,-133.86],[3.4301,6.8718,-139.27],[3.4761,6.942,-145.79],[3.5297,7.0065,-152.3],[3.5521,7.1131,-157.71],[3.6179,7.1651,-164.22],[3.6618,7.2648,-169.64],[3.715,7.3599,-175.05],[3.747,7.4922,-178.36],[3.827,7.5177,-184.87],[3.8812,7.6427,-188.17],[3.9425,7.7643,-191.48],[4.0107,7.8822,-194.79],[4.0855,7.996,-198.09],[4.1776,8.0543,-203.51],[4.2608,8.0434,-210.02],[4.3629,8.1335,-213.32],[4.4701,8.2175,-216.63],[4.4681,8.1095,-222.04],[4.3676,7.9981,-222.04],[4.2672,7.8867,-222.04],[4.1667,7.7753,-222.04],[4.0663,7.6639,-222.04],[3.9658,7.5525,-222.04],[3.8653,7.4411,-222.04],[3.7649,7.3297,-222.04],[3.6644,7.2183,-222.04],[3.564,7.1069,-222.04],[3.4635,6.9955,-222.04],[3.3631,6.8841,-222.04],[3.2626,6.7727,-222.04],[3.1474,6.7008,-218.74],[3.0365,6.6223,-215.43],[2.9304,6.5376,-212.13],[2.8293,6.4469,-208.82],[2.7336,6.3505,-205.52],[2.669,6.2151,-205.52],[2.6044,6.0798,-205.52],[2.5397,5.9444,-205.52],[2.4751,5.809,-205.52],[2.4105,5.6736,-205.52],[2.3459,5.5383,-205.52],[2.2813,5.4029,-205.52],[2.2167,5.2675,-205.52],[2.152,5.1322,-205.52],[2.1295,4.9982,-208.82],[2.1422,4.8909,-214.24],[2.1447,4.7828,-219.65],[2.049,4.6674,-219.65],[1.9445,4.6398,-214.24],[1.8431,4.6025,-208.82],[1.7456,4.5558,-203.41],[1.6595,4.4508,-200.1],[1.5702,4.3898,-194.69],[1.4872,4.3818,-188.17],[1.4125,4.3037,-182.76],[1.4052,4.1539,-182.76],[1.398,4.004,-182.76],[1.3908,3.8542,-182.76],[1.3472,3.7256,-179.45],[1.311,3.5946,-176.15],[1.2349,3.5606,-169.64],[1.2216,3.4254,-166.33],[1.1524,3.3789,-159.82],[1.1237,3.2747,-154.41],[1.105,3.1683,-148.99],[1.0527,3.1032,-142.48],[1.1441,2.9842,-142.48],[1.2533,2.9034,-145.79],[1.3376,2.7794,-145.79],[1.422,2.6554,-145.79],[1.4645,2.5264,-142.48],[1.42,2.4558,-135.97],[1.4359,2.3489,-130.55],[1.4618,2.244,-125.14],[1.4975,2.142,-119.72],[1.4837,2.0597,-113.21],[1.4794,1.9764,-106.7],[1.4845,1.8931,-100.19],[1.4991,1.811,-93.68],[1.627,1.7653,-90.37]]}}},"B":{"l":[["D",2,1.62],["V",4,0.04],["V",4,1.66],["V",4,2.68],["S",1,0.28],["V",1,2.66],["V",7,0.22],["V",7,2.04]],"d":"S3 laag rechts bij de deur, 1 vlinderkast erboven; 3 vlinderkasten links in de vleugel, vanaf de kopwand.","r":{"D":{"sw":2,"len":11.7,"m":0.05,"p":[[1.1,1,0],[1.1,1.15,0],[1.0626,1.2806,-3.31],[1.1305,1.3647,2.11],[1.0512,1.3907,-4.4],[1.0627,1.5402,-4.4],[1.0742,1.6898,-4.4],[1.0857,1.8393,-4.4],[1.0972,1.9889,-4.4],[1.1087,2.1385,-4.4],[1.1202,2.288,-4.4],[1.1317,2.4376,-4.4],[1.1432,2.5871,-4.4],[1.1548,2.7367,-4.4],[1.1663,2.8862,-4.4],[1.1778,3.0358,-4.4],[1.1893,3.1854,-4.4],[1.2008,3.3349,-4.4],[1.2123,3.4845,-4.4],[1.2238,3.634,-4.4],[1.148,3.6688,-10.91],[1.1029,3.767,-16.33],[1.1037,3.9028,-19.63],[1.1541,4.0441,-19.63],[1.2045,4.1854,-19.63],[1.2549,4.3267,-19.63],[1.3383,4.3276,-13.12],[1.4195,4.3989,-7.71],[1.4452,4.2651,-4.4],[1.4337,4.1156,-4.4],[1.4222,3.966,-4.4],[1.34,3.9491,-10.91],[1.256,3.8798,-16.33],[1.1721,3.8802,-22.84],[1.0888,3.8902,-29.35],[1.0071,3.9095,-35.86],[1.0077,4.0176,-41.27],[1.1066,4.1303,-41.27],[1.2056,4.243,-41.27],[1.3045,4.3558,-41.27],[1.4035,4.4685,-41.27],[1.5024,4.5812,-41.27],[1.6014,4.694,-41.27],[1.7003,4.8067,-41.27],[1.7992,4.9194,-41.27],[1.8982,5.0322,-41.27],[1.9971,5.1449,-41.27],[2.0961,5.2576,-41.27],[2.195,5.3704,-41.27],[2.294,5.4831,-41.27],[2.3929,5.5958,-41.27],[2.4919,5.7086,-41.27],[2.5908,5.8213,-41.27],[2.6898,5.934,-41.27],[2.7887,6.0468,-41.27],[2.8877,6.1595,-41.27],[2.9457,6.2823,-44.58],[3.0108,6.4016,-47.89],[3.122,6.5021,-47.89],[3.1451,6.6077,-53.3],[3.2275,6.7157,-56.61],[3.3159,6.8188,-59.91],[3.3605,6.9173,-65.33],[3.4968,6.9799,-65.33],[3.5504,7.0737,-70.74],[3.6614,7.1521,-74.05],[3.7766,7.2239,-77.35],[3.8959,7.289,-80.66],[4.0187,7.347,-83.96],[4.0391,7.4279,-90.48],[4.0686,7.5059,-96.99],[4.1068,7.5801,-103.5],[4.1531,7.6495,-110.01],[4.207,7.7132,-116.52],[4.2677,7.7704,-123.03],[4.3346,7.8203,-129.54],[4.4424,7.8128,-134.95],[4.5084,7.6941,-131.65]]},"S":{"sw":2,"len":20.4,"m":0.04,"p":[[1.1,1,0],[1.0626,1.1306,-3.31],[1.0713,1.2803,-3.31],[1.1161,1.4085,0],[1.0533,1.4965,-5.42],[1.0674,1.6458,-5.42],[1.0816,1.7951,-5.42],[1.0957,1.9444,-5.42],[1.0708,2.078,-8.72],[1.0537,2.2127,-12.03],[1.0849,2.3594,-12.03],[1.1162,2.5061,-12.03],[1.1475,2.6528,-12.03],[1.1787,2.7995,-12.03],[1.21,2.9463,-12.03],[1.2412,3.093,-12.03],[1.1981,3.192,-17.44],[1.2844,3.2571,-12.03],[1.3156,3.4038,-12.03],[1.2725,3.5029,-17.44],[1.2759,3.6386,-20.75],[1.3291,3.7789,-20.75],[1.3014,3.8834,-26.16],[1.2838,3.99,-31.58],[1.3203,4.1208,-34.88],[1.3643,4.2493,-38.19],[1.4571,4.3672,-38.19],[1.462,4.4752,-43.6],[1.5655,4.5838,-43.6],[1.6689,4.6924,-43.6],[1.7724,4.801,-43.6],[1.7875,4.908,-49.02],[1.8126,5.0131,-54.44],[1.9346,5.1004,-54.44],[2.0567,5.1876,-54.44],[2.1787,5.2749,-54.44],[2.3066,5.3204,-51.13],[2.4234,5.4146,-51.13],[2.5402,5.5087,-51.13],[2.6653,5.5615,-47.82],[2.7765,5.6622,-47.82],[2.8482,5.7776,-51.13],[2.8772,5.8817,-56.55],[3.0023,5.9644,-56.55],[2.9832,6.0456,-63.06],[2.9735,6.1285,-69.57],[2.9732,6.2119,-76.08],[2.9824,6.2948,-82.59],[3.0009,6.3762,-89.1],[3.0285,6.4549,-95.61],[3.0648,6.53,-102.12],[3.2004,6.5391,-105.43],[3.249,6.6069,-111.94],[3.305,6.6687,-118.45],[3.3676,6.7238,-124.96],[3.4361,6.7714,-131.47],[3.5436,6.7603,-136.88],[3.6205,6.7928,-143.39],[3.6261,6.9015,-148.81],[3.6831,6.9631,-155.32],[3.7467,7.0178,-161.83],[3.6999,7.1604,-161.83],[3.7009,7.2966,-165.14],[3.7729,7.3397,-171.65],[3.8293,7.4328,-177.06],[3.866,7.564,-180.37],[3.9359,7.6475,-185.78],[3.951,7.7968,-185.78],[4.0072,7.9209,-189.09],[4.0704,8.0415,-192.39],[4.1541,8.0468,-198.91],[4.2379,8.0426,-205.42],[4.3325,8.1406,-208.72],[4.4144,8.1222,-215.23],[4.4936,8.0946,-221.74],[4.3937,7.9827,-221.74],[4.2939,7.8707,-221.74],[4.194,7.7588,-221.74],[4.0941,7.6469,-221.74],[3.9943,7.535,-221.74],[3.8944,7.4231,-221.74],[3.7945,7.3111,-221.74],[3.6947,7.1992,-221.74],[3.5948,7.0873,-221.74],[3.4949,6.9754,-221.74],[3.3951,6.8634,-221.74],[3.2952,6.7515,-221.74],[3.1953,6.6396,-221.74],[3.0955,6.5277,-221.74],[2.9806,6.4551,-218.44],[2.8702,6.3761,-215.13],[2.7645,6.2908,-211.83],[2.6638,6.1996,-208.52],[2.5687,6.1027,-205.21],[2.5047,5.967,-205.21],[2.4408,5.8312,-205.21],[2.3769,5.6955,-205.21],[2.313,5.5598,-205.21],[2.2491,5.4241,-205.21],[2.1852,5.2884,-205.21],[2.1213,5.1527,-205.21],[2.0574,5.017,-205.21],[1.9935,4.8813,-205.21],[1.9296,4.7456,-205.21],[1.8657,4.6099,-205.21],[1.7763,4.5077,-201.91],[1.6929,4.4005,-198.6],[1.6158,4.2886,-195.3],[1.5327,4.2814,-188.79],[1.4571,4.2042,-183.37],[1.3892,4.1201,-177.96],[1.3565,3.9883,-174.65],[1.3705,3.8389,-174.65],[1.3845,3.6896,-174.65],[1.4339,3.5631,-177.96],[1.4012,3.4312,-174.65],[1.3259,3.3952,-168.14],[1.3162,3.2597,-164.84],[1.2785,3.1584,-159.42],[1.3312,3.018,-159.42],[1.3839,2.8776,-159.42],[1.4367,2.7372,-159.42],[1.4476,2.6018,-156.11],[1.4663,2.4672,-152.81],[1.4505,2.3603,-147.39],[1.4894,2.2302,-144.09],[1.5774,2.1087,-144.09],[1.5781,2.0006,-138.67],[1.5383,1.9273,-132.16],[1.5072,1.8499,-125.65],[1.485,1.7694,-119.14],[1.4721,1.687,-112.63],[1.4686,1.6037,-106.12],[1.4745,1.5205,-99.61],[1.4899,1.4385,-93.1],[1.6183,1.3941,-89.79]]}}},"C":{"l":[["D",2,1.72],["V",4,0.32],["V",4,1.84],["V",4,2.96],["V",1,0.58],["S",1,1.6],["V",7,0.62],["V",7,1.84]],"d":"S3 rechts boven, 1 vlinderkast eronder; 2 vlinderkasten links in het rechte deel.","r":{"D":{"sw":2,"len":9.3,"m":0.05,"p":[[1.1,1,0],[1.1,1.15,0],[1.0626,1.2806,-3.31],[1.1305,1.3647,2.11],[1.0512,1.3907,-4.4],[1.0627,1.5402,-4.4],[1.0742,1.6898,-4.4],[1.0857,1.8393,-4.4],[1.0972,1.9889,-4.4],[1.1087,2.1385,-4.4],[1.1202,2.288,-4.4],[1.1317,2.4376,-4.4],[1.1432,2.5871,-4.4],[1.1548,2.7367,-4.4],[1.1663,2.8862,-4.4],[1.1778,3.0358,-4.4],[1.1893,3.1854,-4.4],[1.162,3.3184,-7.71],[1.1115,3.414,-13.12],[1.1048,3.5496,-16.43],[1.0693,3.6517,-21.84],[1.0074,3.7076,-28.35],[0.9522,3.7702,-34.86],[0.9045,3.8386,-41.37],[1.0036,3.9512,-41.37],[1.1028,4.0637,-41.37],[1.2019,4.1763,-41.37],[1.3011,4.2888,-41.37],[1.4002,4.4014,-41.37],[1.4994,4.514,-41.37],[1.5985,4.6265,-41.37],[1.6977,4.7391,-41.37],[1.7968,4.8516,-41.37],[1.7571,4.925,-47.89],[1.8289,5.0403,-51.19],[1.9458,5.1343,-51.19],[2.0627,5.2284,-51.19],[2.1796,5.3224,-51.19],[2.2965,5.4164,-51.19],[2.4134,5.5104,-51.19],[2.5302,5.6044,-51.19],[2.6471,5.6984,-51.19],[2.764,5.7924,-51.19],[2.8809,5.8864,-51.19],[2.9978,5.9804,-51.19],[3.0761,6.0914,-54.5],[3.1607,6.1977,-57.8],[3.2513,6.2989,-61.11],[3.2387,6.3813,-67.62],[3.3452,6.4656,-70.92],[3.4564,6.5436,-74.23],[3.4629,6.6268,-80.74],[3.4788,6.7087,-87.25],[3.5636,6.7757,-92.67],[3.596,6.8526,-99.18],[3.637,6.9252,-105.69],[3.6859,6.9928,-112.2],[3.7911,7.0178,-117.61],[3.8529,7.0738,-124.12],[3.9207,7.1224,-130.63],[3.9557,7.1987,-137.14],[3.9694,7.0915,-131.73]]},"S":{"sw":6,"len":12.75,"m":0.04,"p":[[1.1,1,0],[1.0371,1.0879,-5.42],[1.0513,1.2372,-5.42],[1.0654,1.3866,-5.42],[1.0796,1.5359,-5.42],[1.0938,1.6852,-5.42],[1.1079,1.8346,-5.42],[1.1221,1.9839,-5.42],[1.1362,2.1332,-5.42],[1.1504,2.2826,-5.42],[1.1255,2.4161,-8.72],[1.1482,2.5643,-8.72],[1.1311,2.6991,-12.03],[1.1624,2.8458,-12.03],[1.1936,2.9925,-12.03],[1.2249,3.1392,-12.03],[1.2155,3.2747,-15.33],[1.1477,3.3232,-21.84],[1.0857,3.3791,-28.35],[1.0305,3.4417,-34.86],[0.9828,3.5101,-41.37],[0.9431,3.5835,-47.89],[0.912,3.6609,-54.4],[0.9964,3.7673,-57.7],[1.1232,3.8475,-57.7],[1.25,3.9276,-57.7],[1.3768,4.0078,-57.7],[1.5036,4.0879,-57.7],[1.5698,4.0372,-51.19],[1.6414,3.9942,-44.68],[1.5814,3.8719,-41.37],[1.5779,3.7631,-35.96],[1.5848,3.6544,-30.54],[1.4818,3.5652,-33.85],[1.4926,3.4568,-28.43],[1.5137,3.3499,-23.02],[1.4232,3.2481,-26.32],[1.4853,3.1915,-19.81],[1.4344,3.0504,-19.81],[1.4314,2.9142,-16.51],[1.4363,2.7781,-13.2],[1.4021,2.6321,-13.2],[1.4148,2.4965,-9.9],[1.389,2.3487,-9.9],[1.3633,2.2009,-9.9],[1.3838,2.0663,-6.59],[1.3666,1.9173,-6.59],[1.444,1.885,-0.08],[1.4438,1.735,-0.08],[1.4436,1.585,-0.08],[1.4434,1.435,-0.08],[1.3627,1.4119,-6.59],[1.2883,1.4496,-13.1],[1.3223,1.5957,-13.1],[1.3563,1.7418,-13.1],[1.3495,1.8774,-16.41],[1.314,1.9795,-21.82],[1.2883,2.0845,-27.24],[1.357,2.2179,-27.24],[1.3835,2.3511,-30.54],[1.374,2.4587,-35.96],[1.4621,2.5801,-35.96],[1.4157,2.6495,-42.47],[1.4763,2.771,-45.78],[1.4424,2.8472,-52.29],[1.4735,2.9507,-57.7],[1.456,3.0323,-64.21],[1.5078,3.1272,-69.63],[1.3717,3.1229,-72.93],[1.3259,3.1932,-79.44],[1.1784,3.1657,-79.44],[1.0435,3.1847,-82.75],[0.8947,3.1657,-82.75],[0.974,3.2392,-88.16],[1.0003,3.3184,-94.68],[1.1498,3.3061,-94.68],[1.2323,3.2363,-89.26],[1.2081,3.3166,-95.77],[1.1932,3.3992,-102.28],[1.238,3.4696,-108.79],[1.38,3.4212,-108.79],[1.522,3.3729,-108.79],[1.5241,3.2895,-102.28],[1.5356,3.2069,-95.77],[1.6168,3.1355,-90.35]]}}}};
+let curLay='A';
+function preset(){nid=1;trail=[];lastT=null;const rw=F.rack.w(),rb=F.rack.bz(),L4=wl(4);
+  // U11 en U10 volgens de tekening 'Nieuwe situatie DATA installatie U10-U11': rug tegen de schuine wand aan de gangkant,
+  // midden op 1,65 m en 3,45 m vanaf de hoek bij het toiletblok, ca. 10 cm van de muur voor de kabelaansluitingen
+  const gap=Math.max(rb,.10),u11=onWall('rack',4,L4-1.65-rw/2,gap),u10=onWall('rack',4,L4-3.45-rw/2,gap);u11.n='U11';u10.n='U10';
+  items=[u10,u11];
+  // gekozen indeling (doorgerekend: zie 'Alle indelingen doorgerekend')
+  LAYOUTS[curLay].l.forEach(([c,w,p])=>items.push(onWall({D:'shelf2',S:'shelf',V:'vl'}[c],w,p,0)));
+
+  // palletwagen bij de deur, om mee te testen
+  {const dw=val('dw'),dx=val('dx');items.push({id:nid++,t:'pw',x:dx+dw/2,y:1.0,r:0})}
+  sel=null;draw()}
+function save(){try{localStorage.setItem('ruimte190-items-v17',JSON.stringify(items))}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem('ruimte190-items-v17')||'null');if(Array.isArray(v)){items=v;nid=Math.max(0,...v.map(i=>i.id))+1;return true}}catch(e){}return false}
+function svgPt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return [q.x/100,-q.y/100]}
+let drag=null;
+const movable=()=>document.getElementById('moveOn').checked;
+function lockUI(){const m=movable();document.body.classList.toggle('locked',!m);document.getElementById('moveNote').textContent=m?'Sleep een kast om hem te verplaatsen, of selecteer hem en gebruik de pijltjestoetsen (5 cm). Draaien: klik op ↻ op de kast, of druk R.':'De kasten schuiven niet bij aanraken of slepen. Draaien kan altijd: ga met de muis over een kast (of tik hem aan) en klik op ↻. Zet "Kasten verplaatsen" aan om een kast te slepen of met de pijltjestoetsen (5 cm) te schuiven.';draw()}
+document.getElementById('moveOn').addEventListener('input',lockUI);
+svg.addEventListener('pointerdown',e=>{const rb=e.target.closest('.rot');if(rb){const it=items.find(i=>i.id===+rb.dataset.id);if(it){turn(it);sel=it.id;e.preventDefault();draw()}return}
+  const gEl=e.target.closest('.fi');if(!gEl)return;const id=+gEl.dataset.id,it=items.find(i=>i.id===id);if(it.t!=='pw'&&!movable()){sel=id;draw();return}sel=id;const m=svgPt(e);drag={it,dx:it.x-m[0],dy:it.y-m[1]};if(it.t==='pw'&&!e.shiftKey){const R=pwRear(it);drag.pw=true;drag.ox=R[0]-m[0];drag.oy=R[1]-m[1];bump=0}svg.setPointerCapture(e.pointerId);e.preventDefault();draw()});
+svg.addEventListener('pointermove',e=>{if(!drag)return;const m=svgPt(e);if(drag.pw){pwTo(drag.it,[m[0]+drag.ox,m[1]+drag.oy]);return}drag.it.x=Math.round((m[0]+drag.dx)*100)/100;drag.it.y=Math.round((m[1]+drag.dy)*100)/100;draw()});
+svg.addEventListener('pointerup',()=>{drag=null});
+document.getElementById('items').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;const id=+li.dataset.id,it=items.find(i=>i.id===id),a=e.target.dataset?.a;
+  if(a==='x'){items=items.filter(i=>i!==it);if(sel===id)sel=null}else if(a==='r'){if(!movable())return;turn(it);sel=id}else sel=id;draw()});
+addEventListener('keydown',e=>{if(sel==null||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const it=items.find(i=>i.id===sel);if(!it||(it.t!=='pw'&&!movable()))return;const st=.05,k={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,st],ArrowDown:[0,-st]}[e.key];
+  if(k){it.x+=k[0];it.y+=k[1];e.preventDefault();draw()}else if(e.key==='r'||e.key==='R'){turn(it);draw()}else if(e.key==='Delete'||e.key==='Backspace'){items=items.filter(i=>i!==it);sel=null;draw()}});
+
+// ---------- palletwagen rijden ----------
+const PW={rear:-.6,front:.7};let keys={},trail=[],lastT=null,raf=0,bump=0,tPrev=0;
+function pwItem(){return items.find(i=>i.t==='pw')}
+function lq(it,pts){const a=it.r*Math.PI/180;return pts.map(p=>{const q=rot(p,a);return [it.x+q[0],it.y+q[1]]})}
+function drawPW(it,isS,bad){const {P,fs}=G,pal=lq(it,[[-.4,-.4],[.4,-.4],[.4,.8],[-.4,.8]]),bod=lq(it,[[-.275,-.8],[.275,-.8],[.275,-.4],[-.275,-.4]]);
+  const fk=[[-.2],[.2]].map(([x])=>lq(it,[[x-.08,-.4],[x+.08,-.4],[x+.08,.75],[x-.08,.75]]));
+  const th=(it.r+90)*Math.PI/180,del=(it.d||0)*Math.PI/180,R=[it.x+Math.cos(th)*PW.rear,it.y+Math.sin(th)*PW.rear];
+  const hd=th+del+Math.PI,H=[R[0]+Math.cos(hd)*1.0,R[1]+Math.sin(hd)*1.0],w1=[R[0]+Math.cos(th+del)*.1,R[1]+Math.sin(th+del)*.1],w2=[R[0]-Math.cos(th+del)*.1,R[1]-Math.sin(th+del)*.1];
+  const c=bad||bump?'#d4002a':'#c89b5a',pR=P(R),pH=P(H),a1=P(w1),a2=P(w2),cp=P([it.x+Math.cos(th)*.2,it.y+Math.sin(th)*.2]);let ta=-it.r;while(ta>90)ta-=180;while(ta<-90)ta+=180;
+  return `<g class="fi" data-id="${it.id}"><polygon points="${poly2(pal,P)}" fill="${c}" fill-opacity=".85" stroke="${isS?'var(--ink)':'#8a6a3a'}" stroke-width="${isS?fs/4:fs/10}"/>`+
+   fk.map(q=>`<polygon points="${poly2(q,P)}" fill="#5b6070" fill-opacity=".55"/>`).join('')+
+   `<polygon points="${poly2(bod,P)}" fill="#5b6070"/><line x1="${pR[0]}" y1="${pR[1]}" x2="${pH[0]}" y2="${pH[1]}" stroke="#5b6070" stroke-width="${fs/5}" stroke-linecap="round"/>`+
+   `<line x1="${a1[0]}" y1="${a1[1]}" x2="${a2[0]}" y2="${a2[1]}" stroke="#fff" stroke-width="${fs/3}" stroke-linecap="round"/>`+
+   `<text x="${cp[0]}" y="${cp[1]}" transform="rotate(${ta} ${cp[0]} ${cp[1]})" fill="#fff" font-size="${fs*.7}" font-weight="600" font-family="Red Hat Text" text-anchor="middle" dominant-baseline="middle" pointer-events="none">europallet</text></g>`}
+// Onder een stelling mag de pallet met de vorken door; alleen het wagenlijf bij de dissel botst ertegen.
+function hits(c){const b=shapes(c).body,wl=lq(c,[[-.275,-.8],[.275,-.8],[.275,-.4],[-.275,-.4]]);if(!inside(b,G.pts))return 'muur';if(sat(b,G.col))return 'kolom';
+  const o=items.find(o=>o.id!==c.id&&o.t!=='pw'&&sat(/^shelf/.test(o.t)?wl:b,shapes(o).body));return o?name(o):''}
+function stepPW(dt){const it=pwItem();if(!it)return;
+  const v=(keys.up?1:0)-(keys.down?1:0),st=(keys.right?1:0)-(keys.left?1:0);
+  if(st)it.d=Math.max(-90,Math.min(90,(it.d||0)+st*80*dt));
+  bump=0;
+  if(v){const th=(it.r+90)*Math.PI/180,del=(it.d||0)*Math.PI/180,L=PW.front-PW.rear,ds=v*.5*dt;
+    const R=[it.x+Math.cos(th)*PW.rear,it.y+Math.sin(th)*PW.rear],R2=[R[0]+ds*Math.cos(th+del),R[1]+ds*Math.sin(th+del)],th2=th-ds*Math.sin(del)/L;
+    const c={...it,x:R2[0]-Math.cos(th2)*PW.rear,y:R2[1]-Math.sin(th2)*PW.rear,r:th2*180/Math.PI-90};
+    const h=hits(c);if(h){bump=h}else{Object.assign(it,c);if(!lastT||Math.hypot(it.x-lastT[0],it.y-lastT[1])>.15){lastT=[it.x,it.y];trail.push(shapes(it).body);if(trail.length>400)trail.shift()}}}
+  draw();dstat()}
+function pwRear(it){const th=(it.r+90)*Math.PI/180;return [it.x+Math.cos(th)*PW.rear,it.y+Math.sin(th)*PW.rear]}
+// Slepen: het stuurwiel (bij de dissel) volgt de muis. Duwen of trekken volgt uit de richting; de vaste vorkwielen rollen alleen in hun eigen richting.
+function pwTo(it,T){const L=PW.front-PW.rear;bump=0;
+  for(let k=0;k<400;k++){const th=(it.r+90)*Math.PI/180,R=pwRear(it),mx=T[0]-R[0],my=T[1]-R[1],dist=Math.hypot(mx,my);if(dist<.005)break;
+    const ang=Math.atan2(my,mx);let rel=ang-th;while(rel>Math.PI)rel-=2*Math.PI;while(rel<-Math.PI)rel+=2*Math.PI;
+    const fwd=Math.abs(rel)<=Math.PI/2;let del=fwd?rel:rel-Math.sign(rel)*Math.PI;del=Math.max(-1.55,Math.min(1.55,del));
+    const step=Math.min(.02,dist),ds=(fwd?1:-1)*step,R2=[R[0]+step*Math.cos(ang),R[1]+step*Math.sin(ang)],th2=th-ds*Math.sin(del)/L;
+    const c={...it,x:R2[0]-Math.cos(th2)*PW.rear,y:R2[1]-Math.sin(th2)*PW.rear,r:th2*180/Math.PI-90,d:del*180/Math.PI};
+    const h=hits(c);if(h){bump=h;break}Object.assign(it,c);
+    if(!lastT||Math.hypot(it.x-lastT[0],it.y-lastT[1])>.15){lastT=[it.x,it.y];trail.push(shapes(it).body);if(trail.length>400)trail.shift()}}
+  draw();dstat()}
+function dstat(){const it=pwItem();if(!it)return;const d=Math.round(it.d||0);document.getElementById('dstat').innerHTML=`Stuurwiel ${d===0?'recht':Math.abs(d)+'° '+(d<0?'links':'rechts')}.`+(bump?` <span class="warn">Botst tegen ${bump}.</span>`:'')}
+function loop(t){const dt=Math.min(.05,(t-(tPrev||t))/1000);tPrev=t;if(keys.up||keys.down||keys.left||keys.right){stepPW(dt);raf=requestAnimationFrame(loop)}else{raf=0;tPrev=0}}
+function press(k,on){keys[k]=on;document.querySelectorAll(`#pad [data-k=${k}]`).forEach(b=>b.classList.toggle('on',!!on));if(on&&!raf){const it=pwItem();if(it)sel=it.id;raf=requestAnimationFrame(loop)}}
+document.querySelectorAll('#pad [data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(k,true)});['pointerup','pointercancel','lostpointercapture'].forEach(x=>b.addEventListener(x,()=>press(k,false)))});
+document.getElementById('straight').addEventListener('click',()=>{const it=pwItem();if(it){it.d=0;draw();dstat()}});
+document.getElementById('pwReset').addEventListener('click',()=>{const it=pwItem();if(it){Object.assign(it,{x:val('dx')+val('dw')/2,y:1.0,r:0,d:0});trail=[];lastT=null;draw();dstat()}});
+document.getElementById('trailClr').addEventListener('click',()=>{trail=[];lastT=null;draw()});
+// Berekende routes (zie LAYOUTS): van de deur tot de pallet onder S1+2 of onder S3.
+let demoT=0;function demo(c){const it=pwItem();if(!it)return;clearInterval(demoT);trail=[];lastT=null;let i=0;const R=LAYOUTS[curLay].r[c].p,nm=c==='D'?'S1+2':'S3';
+  demoT=setInterval(()=>{if(i>=R.length){clearInterval(demoT);document.getElementById('dstat').textContent=`Route gereden: de pallet staat onder ${nm}. Terug is dezelfde route andersom.`;return}
+    const [x,y,r]=R[i++],c2={...it,x,y,r,d:0},h=hits(c2);
+    if(h){clearInterval(demoT);bump=h;draw();dstat();document.getElementById('dstat').innerHTML+=' De voorbeeldroute past alleen bij de gekozen indeling zonder verschoven kasten.';return}
+    Object.assign(it,c2);trail.push(shapes(it).body);draw();document.getElementById('dstat').textContent='Voorbeeldroute rijdt…'},60)}
+document.getElementById('demoD').addEventListener('click',()=>demo('D'));document.getElementById('demoS').addEventListener('click',()=>demo('S'));
+function layUI(){const nl=n=>n===0?'zonder steken':n+'× steken';document.querySelectorAll('#lays button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===curLay));
+  const L=LAYOUTS[curLay];document.getElementById('layInfo').innerHTML=`<b>Indeling ${curLay}.</b> ${L.d}<br>Pallet onder S1+2: ${nl(L.r.D.sw)}, ${String(L.r.D.len).replace('.',',')} m rijden, ${Math.round(L.r.D.m*100)} cm speling rondom. Pallet onder S3: ${nl(L.r.S.sw)}, ${String(L.r.S.len).replace('.',',')} m rijden, ${Math.round(L.r.S.m*100)} cm speling.`}
+document.querySelectorAll('#lays button').forEach(b=>b.addEventListener('click',()=>{curLay=b.dataset.l;try{localStorage.setItem('ruimte190-lay2',curLay)}catch(e){}preset();layUI()}));
+const KM={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
+addEventListener('keydown',e=>{const cur=items.find(i=>i.id===sel);if(cur&&cur.t!=='pw'&&movable())return;const it=pwItem();if(!it||!KM[e.key]||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;e.preventDefault();e.stopImmediatePropagation();if(!keys[KM[e.key]])press(KM[e.key],true)},true);
+addEventListener('keyup',e=>{if(KM[e.key])press(KM[e.key],false)});
+addEventListener('blur',()=>{keys={}});
+function addItem(t){const p=G.pts,B=val('B')||2.46;items.push({id:nid++,t,x:B/2,y:1.8,r:t==='shelf'?90:0});sel=nid-1;draw()}
+document.getElementById('preset').addEventListener('click',preset);
+// ---------- Mijn voorbeelden (in de browser, met deelcode) ----------
+const EXK='ruimte190-voorbeelden';
+const exAll=()=>{try{const v=JSON.parse(localStorage.getItem(EXK)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}};
+const exPut=v=>{try{localStorage.setItem(EXK,JSON.stringify(v));return true}catch(e){return false}};
+const exSnap=()=>({v:1,it:items.filter(i=>i.t!=='pw').map(i=>[i.t,+i.x.toFixed(3),+i.y.toFixed(3),+(+i.r).toFixed(2),i.n||'']),rs:val('rs'),sa:val('sa')});
+const TYPES=new Set(['rack','shelf','shelf2','vl']);
+function exApply(d){if(!d||!Array.isArray(d.it))throw 0;const its=d.it.filter(a=>Array.isArray(a)&&TYPES.has(a[0])&&[a[1],a[2],a[3]].every(Number.isFinite)).slice(0,60);if(!its.length)throw 0;
+  nid=1;items=its.map(([t,x,y,r,n])=>{const o={id:nid++,t,x,y,r};if(n&&typeof n==='string'&&/^U1[01]$/.test(n))o.n=n;return o});
+  if(Number.isFinite(d.rs))document.getElementById('rs').value=d.rs;if(Number.isFinite(d.sa))document.getElementById('sa').value=d.sa;
+  items.push({id:nid++,t:'pw',x:val('dx')+val('dw')/2,y:1.0,r:0});sel=null;trail=[];lastT=null;draw()}
+const exCode=d=>'R190:'+btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+const exDecode=c=>{c=String(c).trim().replace(/^R190:/,'').replace(/\s+/g,'');return JSON.parse(decodeURIComponent(escape(atob(c))))};
+const exMsg=t=>{document.getElementById('exStat').textContent=t};
+function exRender(){const ul=document.getElementById('exList'),L=exAll();ul.textContent='';
+  if(!L.length){const li=document.createElement('li');li.className='note';li.textContent='Nog geen voorbeelden opgeslagen.';ul.appendChild(li);return}
+  L.forEach((e,i)=>{const li=document.createElement('li'),sp=document.createElement('span'),b=document.createElement('b'),sm=document.createElement('small');
+    b.textContent=e.name;sm.textContent=new Date(e.at).toLocaleString('nl-NL',{dateStyle:'medium',timeStyle:'short'});sp.append(b,sm);li.appendChild(sp);
+    const mk=(t,f)=>{const bt=document.createElement('button');bt.type='button';bt.textContent=t;bt.addEventListener('click',f);li.appendChild(bt);return bt};
+    mk('Laden',()=>{try{exApply(e.d);exMsg(`"${e.name}" geladen.`)}catch(x){exMsg('Dit voorbeeld kon niet worden geladen.')}});
+    mk('Deelcode',()=>{let ta=li.querySelector('textarea');if(ta){ta.remove();return}ta=document.createElement('textarea');ta.rows=3;ta.readOnly=true;ta.value=exCode(e.d);ta.setAttribute('aria-label','Deelcode van '+e.name);li.appendChild(ta);ta.select();
+      try{navigator.clipboard.writeText(ta.value).then(()=>exMsg('Deelcode gekopieerd. Plak hem bij iemand anders onder "Voorbeeld laden uit een deelcode".'),()=>exMsg('Kopieer de deelcode uit het vak.'))}catch(x){exMsg('Kopieer de deelcode uit het vak.')}});
+    mk('Verwijderen',()=>{if(!confirm(`Voorbeeld "${e.name}" verwijderen?`))return;const v=exAll();v.splice(i,1);exPut(v);exRender();exMsg(`"${e.name}" verwijderd.`)});
+    ul.appendChild(li)})}
+function exStore(name,d){const v=exAll();const n=(name||'').trim()||('Voorbeeld '+(v.length+1));v.unshift({name:n.slice(0,60),at:Date.now(),d});if(!exPut(v)){exMsg('Opslaan lukt niet in deze browser (opslag vol of uitgeschakeld).');return false}exRender();return n}
+document.getElementById('exSave').addEventListener('click',()=>{const n=exStore(document.getElementById('exName').value,exSnap());if(n){document.getElementById('exName').value='';exMsg(`"${n}" opgeslagen.`)}});
+document.getElementById('exName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('exSave').click()}});
+function exFromCode(keep){let d;try{d=exDecode(document.getElementById('exCode').value);exApply(d)}catch(x){exMsg('Deze deelcode klopt niet. Controleer of je hem helemaal hebt geplakt.');return}
+  if(keep){const n=exStore('Gedeeld voorbeeld',d);if(n)exMsg('Geladen en bewaard als "'+n+'". Geef het eventueel een andere naam door opnieuw op te slaan.')}else exMsg('Voorbeeld uit de deelcode geladen.');document.getElementById('exCode').value=''}
+document.getElementById('exLoadCode').addEventListener('click',()=>exFromCode(false));
+document.getElementById('exKeepCode').addEventListener('click',()=>exFromCode(true));
+exRender();
+document.getElementById('escOn').addEventListener('input',draw);
+document.getElementById('showDims').addEventListener('input',e=>svg.classList.toggle('nodims',!e.target.checked));
+['rw','rd','rf','rb','rs','sa','pwOn'].forEach(i=>document.getElementById(i).addEventListener('input',draw));
+ids.concat(['ovOn','ovOp']).forEach(i=>document.getElementById(i).addEventListener('input',draw));
+document.getElementById('reset').addEventListener('click',()=>{ids.forEach(i=>document.getElementById(i).value=def[i]);draw()});
+draw();
+try{const v=localStorage.getItem('ruimte190-lay2');if(LAYOUTS[v])curLay=v}catch(e){}
+if(load()&&items.some(i=>i.n==='U10')&&items.some(i=>i.t==='shelf2'))draw();else preset();
+layUI();lockUI();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
