@@ -95,6 +95,7 @@ svg.nodims .dm{display:none}
 <button type="button" id="trailClr">Spoor wissen</button>
 <button type="button" id="demoD">Voorbeeldroute: pallet onder S1+2</button>
 <button type="button" id="demoS">Voorbeeldroute: pallet onder S3</button>
+<button type="button" id="sloopBtn">Sloopmodus (3D-spel)</button>
 </div>
 <p id="dstat" class="note"></p>
 </div>
@@ -342,7 +343,7 @@ svg.addEventListener('pointermove',e=>{if(!drag)return;const m=svgPt(e);if(drag.
 svg.addEventListener('pointerup',()=>{drag=null});
 document.getElementById('items').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;const id=+li.dataset.id,it=items.find(i=>i.id===id),a=e.target.dataset?.a;
   if(a==='x'){items=items.filter(i=>i!==it);if(sel===id)sel=null}else if(a==='r'){if(!movable())return;turn(it);sel=id}else sel=id;draw()});
-addEventListener('keydown',e=>{if(sel==null||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const it=items.find(i=>i.id===sel);if(!it||(it.t!=='pw'&&!movable()))return;const st=.05,k={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,st],ArrowDown:[0,-st]}[e.key];
+addEventListener('keydown',e=>{if(document.querySelector('#sloop:not([hidden])'))return;if(sel==null||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const it=items.find(i=>i.id===sel);if(!it||(it.t!=='pw'&&!movable()))return;const st=.05,k={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,st],ArrowDown:[0,-st]}[e.key];
   if(k){it.x+=k[0];it.y+=k[1];e.preventDefault();draw()}else if(e.key==='r'||e.key==='R'){turn(it);draw()}else if(e.key==='Delete'||e.key==='Backspace'){items=items.filter(i=>i!==it);sel=null;draw()}});
 
 // ---------- palletwagen rijden ----------
@@ -395,12 +396,17 @@ let demoT=0;function demo(c){const it=pwItem();if(!it)return;clearInterval(demoT
     const [x,y,r]=R[i++],c2={...it,x,y,r,d:0},h=hits(c2);
     if(h){clearInterval(demoT);bump=h;draw();dstat();document.getElementById('dstat').innerHTML+=' De voorbeeldroute past alleen bij de gekozen indeling zonder verschoven kasten.';return}
     Object.assign(it,c2);trail.push(shapes(it).body);draw();document.getElementById('dstat').textContent='Voorbeeldroute rijdt…'},60)}
-document.getElementById('demoD').addEventListener('click',()=>demo('D'));document.getElementById('demoS').addEventListener('click',()=>demo('S'));
+document.getElementById('demoD').addEventListener('click',()=>demo('D'));
+// Sloopmodus: 3D-spel, pas geladen als je het opent
+document.getElementById('sloopBtn').addEventListener('click',async e=>{const b=e.currentTarget,t=b.textContent;b.disabled=true;b.textContent='Spel laden…';
+  try{const m=await import('./game.js');m.open({pts:G.pts,col:G.col,dx:val('dx'),dw:val('dw'),items:items.filter(i=>i.t!=='pw').map(i=>({t:i.t,x:i.x,y:i.y,r:i.r,w:F[i.t].w(),d:F[i.t].d(),name:name(i)}))})}
+  catch(err){console.error(err);document.getElementById('dstat').textContent='Het spel kon niet worden geladen in deze browser (3D/WebGL nodig).'}
+  finally{b.disabled=false;b.textContent=t}});document.getElementById('demoS').addEventListener('click',()=>demo('S'));
 function layUI(){const nl=n=>n===0?'zonder steken':n+'× steken';document.querySelectorAll('#lays button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===curLay));
   const L=LAYOUTS[curLay];document.getElementById('layInfo').innerHTML=`<b>Indeling ${curLay}.</b> ${L.d}<br>Pallet onder S1+2: ${nl(L.r.D.sw)}, ${String(L.r.D.len).replace('.',',')} m rijden, ${Math.round(L.r.D.m*100)} cm speling rondom. Pallet onder S3: ${nl(L.r.S.sw)}, ${String(L.r.S.len).replace('.',',')} m rijden, ${Math.round(L.r.S.m*100)} cm speling.`}
 document.querySelectorAll('#lays button').forEach(b=>b.addEventListener('click',()=>{curLay=b.dataset.l;try{localStorage.setItem('ruimte190-lay2',curLay)}catch(e){}preset();layUI()}));
 const KM={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
-addEventListener('keydown',e=>{const cur=items.find(i=>i.id===sel);if(cur&&cur.t!=='pw'&&movable())return;const it=pwItem();if(!it||!KM[e.key]||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;e.preventDefault();e.stopImmediatePropagation();if(!keys[KM[e.key]])press(KM[e.key],true)},true);
+addEventListener('keydown',e=>{if(document.querySelector('#sloop:not([hidden])'))return;const cur=items.find(i=>i.id===sel);if(cur&&cur.t!=='pw'&&movable())return;const it=pwItem();if(!it||!KM[e.key]||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;e.preventDefault();e.stopImmediatePropagation();if(!keys[KM[e.key]])press(KM[e.key],true)},true);
 addEventListener('keyup',e=>{if(KM[e.key])press(KM[e.key],false)});
 addEventListener('blur',()=>{keys={}});
 function addItem(t){const p=G.pts,B=val('B')||2.46;items.push({id:nid++,t,x:B/2,y:1.8,r:t==='shelf'?90:0});sel=nid-1;draw()}
