@@ -58,6 +58,18 @@ function buildUI() {
     #sloop .pops{position:absolute;inset:0;pointer-events:none;overflow:hidden}
     #sloop .pop{position:absolute;transform:translate(-50%,-50%);font-weight:700;font-size:18px;color:#ffd166;text-shadow:0 2px 4px #000;white-space:nowrap;transition:transform 1.1s ease-out,opacity 1.1s ease-in}
     #sloop .pop.big{font-size:24px;color:#ff5c8d}
+    #sloop .pop.neg{color:#ff8a8a}
+    #sloop .top{margin:12px 0 4px;font-size:14px}
+    #sloop .top h3{font:700 15px "Red Hat Display",system-ui,sans-serif;margin:0 0 6px}
+    #sloop .top table{width:100%;border-collapse:collapse}
+    #sloop .top td{padding:3px 6px;border-top:1px solid rgba(255,255,255,.1)}
+    #sloop .top td:nth-child(3){text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+    #sloop .top td:nth-child(4){opacity:.6;text-align:right}
+    #sloop .top tr.me td{color:#ffd166}
+    #sloop .top form{display:flex;gap:8px;margin:10px 0}
+    #sloop .top input{flex:1;min-width:0;min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:#0c1222;color:#fff;padding:0 12px;font:500 16px system-ui,sans-serif}
+    #sloop .top .wis{min-height:32px;font-size:13px;padding:0 10px;margin-top:6px;opacity:.75}
+    #sloop .pop.pu{font-size:26px;color:#7dffb0}
     #sloop .pop.talk{background:#fff;color:#c8102e;text-shadow:none;font-size:15px;padding:5px 10px;border-radius:12px;box-shadow:0 2px 8px #0008;transition:transform 2s ease-out,opacity 2s ease-in}
     #sloop .pad{position:absolute;bottom:14px;right:14px;display:grid;grid-template-areas:". u ." "l d r";gap:8px}
     #sloop .pad2{position:absolute;bottom:14px;left:14px}
@@ -75,7 +87,7 @@ function buildUI() {
   </style>
   <canvas aria-label="3D-sloopspel in ruimte 1.90"></canvas>
   <div class="pops"></div>
-  <div class="hud"><div class="pill"><small>Schade</small><span data-s>€ 0</span></div><div class="pill" data-tp><small>Tijd</small><span data-t>1:00</span></div><div class="pill"><small>Record</small><span data-r>€ 0</span></div><div class="pill" data-jp hidden><small>Jack</small><span data-js>loopt</span><i class="bar"><b data-jb></b></i></div><div class="pill" data-cp hidden><small>Combo</small><span data-c>×1</span></div></div>
+  <div class="hud"><div class="pill"><small>Schade</small><span data-s>€ 0</span></div><div class="pill" data-tp><small>Tijd</small><span data-t>1:00</span></div><div class="pill"><small>Record</small><span data-r>€ 0</span></div><div class="pill" data-jp hidden><small>Jack</small><span data-js>loopt</span><i class="bar"><b data-jb></b></i></div><div class="pill" data-pp hidden><small>Power-up</small><span data-pw></span></div><div class="pill" data-cp hidden><small>Combo</small><span data-c>×1</span></div></div>
   <div class="jarrow" data-ja hidden><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="20" fill="#d0102a" stroke="#fff" stroke-width="2"/><path data-jah d="M27 2 L36 14 L18 14 Z" fill="#fff"/></svg><span>JACK</span></div>
   <div class="tr"><button type="button" data-snd aria-pressed="true">Geluid aan</button><button type="button" data-view>Bovenaanzicht</button><button type="button" data-restart>Opnieuw</button><button type="button" data-close>Sluiten</button></div>
   <div class="pad" aria-label="Besturing">
@@ -88,7 +100,7 @@ function buildUI() {
   <div class="card" data-card><div></div></div>`;
   document.body.appendChild(root);
   const q = s => root.querySelector(s);
-  const u = {root, canvas: q('canvas'), pops: q('.pops'), sEl: q('[data-s]'), tEl: q('[data-t]'), rEl: q('[data-r]'), card: q('[data-card]'), keys: {}, jp: q('[data-jp]'), js: q('[data-js]'), jb: q('[data-jb]'), cp: q('[data-cp]'), cEl: q('[data-c]'), tp: q('[data-tp]'), ja: q('[data-ja]'), jah: q('[data-jah]')};
+  const u = {root, canvas: q('canvas'), pops: q('.pops'), sEl: q('[data-s]'), tEl: q('[data-t]'), rEl: q('[data-r]'), card: q('[data-card]'), keys: {}, jp: q('[data-jp]'), js: q('[data-js]'), jb: q('[data-jb]'), cp: q('[data-cp]'), pp: q('[data-pp]'), pw: q('[data-pw]'), cEl: q('[data-c]'), tp: q('[data-tp]'), ja: q('[data-ja]'), jah: q('[data-jah]')};
   q('[data-close]').onclick = close;
   q('[data-restart]').onclick = () => startGame();
   const sb = q('[data-snd]');
@@ -105,6 +117,7 @@ function buildUI() {
   const KM = {ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ShiftLeft: 'boost', ShiftRight: 'boost', Space: 'boost'};
   addEventListener('keydown', e => {
     if (root.hidden) return;
+    if (e.target && e.target.tagName === 'INPUT') return; // naam typen voor de top 10
     if (e.key === 'Escape') { close(); return; }
     if (e.code === 'KeyV') { q('[data-view]').click(); return; }
     if (e.code === 'KeyM') { sb.click(); return; }
@@ -148,8 +161,10 @@ function showIntro() {
   card(`<h2>Sloopmodus</h2>
     <p>Rij met de palletwagen door ruimte 1.90 en maak in ${GAME_TIME} seconden zoveel mogelijk schade. Omgevallen kasten leveren een bonus op; de computers in U10 en U11 zijn het duurst.</p>
     <p><b>Pas op voor manager Jack.</b> Hij komt je halen. Ontwijk hem, of rij hem met vaart omver (turbo!). Rij je te langzaam tegen hem aan, dan heeft hij je te pakken en is het spel voorbij. Als hij gaat sprinten raakt hij daarna buiten adem: dat is je kans. Laat je hem op het nippertje achter je, dan krijg je een combobonus.</p>
+    <p>Later komen er meer collega's. <b>IT'er Bas</b> zet omgevallen computers weer recht en dat kost je punten. <b>Beveiliger Ron</b> gaat vóór je wagen staan; die krijg je alleen met volle turbo omver. Pak de power-ups op de vloer: <b>+10s</b>, <b>Mega-turbo</b>, <b>Sloopwagen</b> en <b>Koffie</b> (iedereen 5 seconden stil).</p>
     <div class="keys"><span><kbd>↑</kbd> <kbd>↓</kbd></span><span>vooruit (vorken voorop) en achteruit</span><span><kbd>←</kbd> <kbd>→</kbd></span><span>sturen</span><span><kbd>Shift</kbd> / <kbd>spatie</kbd></span><span>turbo</span><span><kbd>V</kbd></span><span>bovenaanzicht</span><span><kbd>M</kbd></span><span>geluid aan/uit</span><span><kbd>Esc</kbd></span><span>stoppen</span></div>
-    <p style="font-size:13px;opacity:.7">De kasten staan zoals in je huidige indeling. Alleen voor de grap: echte schade raden we af.</p>`, 'Start', () => startGame());
+    <p style="font-size:13px;opacity:.7">De kasten staan zoals in je huidige indeling. Alleen voor de grap: echte schade raden we af.</p><div data-top></div>`, 'Start', () => startGame());
+  renderTop(ui.card.querySelector('[data-top]'), 5);
   loop();
 }
 
@@ -303,7 +318,7 @@ function buildWorld() {
         const line = new L.Mesh(new L.BoxGeometry(0.01, h - 0.1, 0.005), new L.MeshBasicMaterial({color: 0x1a2a5a}));
         line.position.set(0, 0, -(d / 2 + 0.003)); grp.add(line);
       }
-      const tt = add(body, grp, it.t, it.name); tt.half = new L.Vec3(w / 2, h / 2, d / 2); tt.ledMat = ledMat;
+      const tt = add(body, grp, it.t, it.name); tt.half = new L.Vec3(w / 2, h / 2, d / 2); tt.ledMat = ledMat; tt.home = {p: body.position.clone(), q: body.quaternion.clone()};
     }
   }
 
@@ -337,8 +352,8 @@ function buildWorld() {
     addBox(wp.x, wp.y, wp.z, [0.5, 0.36, 0.36], th0);
   }
 
-  const jack = buildJack(scene, plan);
-  state = {walls, fx: fxInit(scene), shake: 0, combo: 0, comboT: 0, lastSec: GAME_TIME, jack, scene, cam, world, things, truck, truckMesh: tg, v: 0, steer: 0, score: 0, time: GAME_TIME, running: false, ended: false, last: 0, camPos: null, center: W(cx, cy), span};
+  const jack = buildJack(scene, plan), npc = buildHelpers(scene, jack.grid);
+  state = {npc, pups: [], power: null, nextPup: 6, walls, fx: fxInit(scene), shake: 0, combo: 0, comboT: 0, lastSec: GAME_TIME, jack, scene, cam, world, things, truck, truckMesh: tg, v: 0, steer: 0, score: 0, time: GAME_TIME, running: false, ended: false, last: 0, camPos: null, center: W(cx, cy), span};
   resize();
 }
 
@@ -357,7 +372,7 @@ function startGame() {
   buildWorld();
   ui.card.hidden = true;
   audioInit();
-  ui.jp.hidden = true; ui.cp.hidden = true; ui.ja.hidden = true; ui.tp.classList.remove('warn');
+  ui.jp.hidden = true; ui.cp.hidden = true; ui.pp.hidden = true; ui.ja.hidden = true; ui.tp.classList.remove('warn');
   state.running = true;
   state.startAt = performance.now();
   ui.sEl.textContent = eur(0);
@@ -376,9 +391,10 @@ function hit(t, e) {
   t.cd = now + 250;
   if (t.kind === 'box') play('doos', Math.min(1, v / 3));
   else { play('bonk', Math.min(1, v / 4)); s.shake = Math.max(s.shake, Math.min(0.12, v * 0.025)); spawn(s, e.contact, 'spark', t.kind === 'rack' ? 8 : 3, t); }
-  if (byTruck && t.kind !== 'box' && Math.abs(s.v) > 1.3 && !t.tipped) {
+  const ram = byTruck && s.power && s.power.kind === 'sloop';
+  if (byTruck && t.kind !== 'box' && Math.abs(s.v) > (ram ? 0.7 : 1.3) && !t.tipped) {
     // arcade: een harde klap geeft de kast een duw hoog tegen de bovenkant, zodat hij kan omvallen
-    const yaw = yawOf(s.truck.quaternion), sg = Math.sign(s.v), f = t.body.mass * (0.6 + Math.abs(s.v) * 0.65);
+    const yaw = yawOf(s.truck.quaternion), sg = Math.sign(s.v), f = t.body.mass * (0.6 + Math.abs(s.v) * 0.65) * (ram ? 1.8 : 1);
     const top = new L.Vec3(0, 0.9, 0); // relatief t.o.v. het zwaartepunt
     // kies een valrichting die niet tegen een muur aan ligt
     const fx = Math.cos(yaw) * sg, fz = -Math.sin(yaw) * sg, G = s.jack.grid, B = t.body;
@@ -396,7 +412,7 @@ function hit(t, e) {
     t.fall = {dx, dz, until: performance.now() + 1100}; // blijf duwen tot hij echt valt
     s.v *= 0.35; // de wagen stuit terug
   }
-  const K = KIND[t.kind], dmg = K.val * (v - 0.6) * (t.kind === 'box' ? 1 : 1.5);
+  const K = KIND[t.kind], dmg = K.val * (v - 0.6) * (t.kind === 'box' ? 1 : 1.5) * (ram ? 2 : 1);
   addScore(dmg, t, false);
 }
 
@@ -409,7 +425,8 @@ function addScore(dmg, t, big, label, talk) {
   if (talk) { v.x = Math.max(-0.75, Math.min(0.75, v.x)); v.y = Math.max(-0.72, Math.min(0.8, v.y)); }
   const el = document.createElement('div');
   el.className = 'pop' + (big ? ' big' : '');
-  el.textContent = talk ? label : (label ? label + ' ' : '') + '+' + eur(dmg);
+  el.textContent = talk ? label : dmg < 0 ? `${label} −${eur(-dmg)}` : (label ? label + ' ' : '') + '+' + eur(dmg);
+  if (dmg < 0) el.classList.add('neg');
   if (talk) el.classList.add('talk');
   el.style.left = ((v.x + 1) / 2 * ui.root.clientWidth) + 'px';
   el.style.top = ((1 - v.y) / 2 * ui.root.clientHeight) + 'px';
@@ -429,9 +446,11 @@ function endGame(reason) {
   ui.rEl.textContent = eur(Math.max(old, s.score));
   const tipped = s.things.filter(t => t.tipped && t.kind !== 'box').length;
   const jk = (s.jack.knocks ? ` Jack ${s.jack.knocks}× platgereden.` : '') + (s.jack.dodges ? ` ${s.jack.dodges}× ontweken (beste combo ×${s.bestCombo}).` : '');
-  card(`<h2>${reason === 'jack' ? 'Betrapt door Jack!' : 'Tijd om!'}</h2><div class="big">${eur(s.score)}</div>
-    ${reason === 'jack' ? '<p>Manager Jack heeft je te pakken: <i>"Dit gaat van je loon af!"</i></p>' : ''}
-    <p>${tipped ? `${tipped} ${tipped === 1 ? 'kast' : 'kasten'} omvergereden.` : 'Geen enkele kast omver. Meer gas!'}${jk} ${isRec ? '<b>Nieuw record!</b>' : `Record: ${eur(old)}.`}</p>`, 'Nog een keer', () => startGame());
+  const fixes = s.npc.bas.fixes ? ` Bas heeft ${s.npc.bas.fixes}× een computer rechtgezet.` : '';
+  card(`<h2>${reason === 'jack' ? 'Betrapt door Jack!' : reason === 'ron' ? 'Opgepakt door Ron!' : 'Tijd om!'}</h2><div class="big">${eur(s.score)}</div>
+    ${reason === 'jack' ? '<p>Manager Jack heeft je te pakken: <i>"Dit gaat van je loon af!"</i></p>' : reason === 'ron' ? '<p>Beveiliger Ron houdt je vast: <i>"Jij gaat even mee naar de portiersloge."</i></p>' : ''}
+    <p>${tipped ? `${tipped} ${tipped === 1 ? 'kast' : 'kasten'} omvergereden.` : 'Geen enkele kast omver. Meer gas!'}${jk}${fixes} ${isRec ? '<b>Nieuw record!</b>' : `Record: ${eur(old)}.`}</p><div data-top></div>`, 'Nog een keer', () => startGame());
+  topCard(s);
 }
 
 // ---------- lus ----------
@@ -450,6 +469,7 @@ function loop() {
       if (s.combo && now > s.comboT) { s.combo = 0; ui.cp.hidden = true; }
       drive(s, dt);
       jackStep(s, dt);
+      pupStep(s, dt, now);
     }
     s.world.step(1 / 60, dt, 4);
     { // wagen nooit door de muur
@@ -479,7 +499,7 @@ function loop() {
     fadeWalls(s, dt);
     ui.renderer.render(s.scene, s.cam);
     jackHud(s);
-    if (s.running && s.jack.caught) endGame('jack');
+    if (s.running && s.jack.caught) endGame(s.jack.caught);
     else if (s.running && s.time <= 0) endGame();
     ui.raf = requestAnimationFrame(step);
   };
@@ -490,7 +510,8 @@ function yawOf(q) { return Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y 
 
 function drive(s, dt) {
   const k = ui.keys, T = s.truck;
-  const vmax = k.boost ? 4.2 : 2.4, acc = k.boost ? 6 : 4;
+  const mega = s.power && s.power.kind === 'turbo';
+  const vmax = (k.boost ? 4.2 : 2.4) * (mega ? 1.45 : 1), acc = (k.boost ? 6 : 4) * (mega ? 1.7 : 1);
   const want = (k.up ? 1 : 0) - (k.down ? 1 : 0);
   if (want) s.v += Math.sign(want * vmax - s.v) * Math.min(Math.abs(want * vmax - s.v), acc * dt);
   else s.v -= Math.sign(s.v) * Math.min(Math.abs(s.v), 5 * dt);
@@ -522,10 +543,12 @@ function camera(s, dt) {
   s.shake *= Math.exp(-dt * 7);
 }
 
-// ---------- manager Jack ----------
+// ---------- figuren: manager Jack, IT'er Bas, beveiliger Ron ----------
 const JACK = {r: 0.25, cell: 0.15, start: 4, speed: 1.15, quotes: ['Wat doe je nou?!', 'STOP!', 'Dat gaat van je loon af!', 'Mijn computers!!', 'Kom hier!', 'Wie heeft jou een palletwagen gegeven?!', 'Ik bel de baas!']};
+const BAS = {start: 22, speed: 1.05, repair: 3, quotes: ['Heb je al geprobeerd hem uit en aan te zetten?', 'Zucht... alweer.', 'Wie ruimt dit op? Ik dus.', 'Niet aankomen, ik ben bezig!']};
+const RON = {start: 25, speed: 1.0, strong: 3.0, quotes: ['Halt! Beveiliging!', 'Hier kom je niet langs.', 'Ik heb alles op camera!', 'Wagen aan de kant!']};
 
-function buildJack(scene, plan) {
+function buildGrid(plan) {
   // raster over de vloer: vrij = binnen de muren, niet bij de kolom
   const pts = plan.pts, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
   const x0 = Math.min(...xs), y0 = Math.min(...ys), c = JACK.cell;
@@ -539,26 +562,47 @@ function buildJack(scene, plan) {
     if (ok && plan.col) ok = !inPoly(plan.col, x, y) && segD(plan.col, x, y) > JACK.r;
     stat[j * nx + i] = ok ? 1 : 0;
   }
-  // poppetje
+  return {x0, y0, nx, ny, c, stat, free: stat.slice(), dist: new Int32Array(nx * ny)};
+}
+
+function makePerson(scene, o) {
   const g = new L.Group(), inner = new L.Group(); g.add(inner);
   const M = col => new L.MeshStandardMaterial({color: col, roughness: 0.7});
   const box = (w, h, d, col, x, y, z, par = inner) => { const m = new L.Mesh(new L.BoxGeometry(w, h, d), M(col)); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
-  const legs = [-1, 1].map(sd => { const p = new L.Group(); p.position.set(0, 0.85, sd * 0.1); inner.add(p); box(0.14, 0.85, 0.15, 0x2a2f45, 0, -0.42, 0, p); box(0.24, 0.07, 0.14, 0x111111, 0.05, -0.83, 0, p); return p; });
-  box(0.26, 0.6, 0.46, 0xf2f2f2, 0, 1.15, 0);              // overhemd
-  box(0.02, 0.4, 0.07, 0xd0102a, 0.135, 1.2, 0);            // stropdas
-  const arms = [-1, 1].map(sd => { const p = new L.Group(); p.position.set(0, 1.42, sd * 0.29); inner.add(p); box(0.12, 0.6, 0.12, 0xf2f2f2, 0, -0.28, 0, p); box(0.1, 0.1, 0.1, 0xe9b48a, 0, -0.62, 0, p); return p; });
-  const head = box(0.26, 0.28, 0.24, 0xe9b48a, 0, 1.6, 0);
-  box(0.28, 0.07, 0.26, 0x3a2a1a, -0.01, 1.76, 0);          // haar
-  for (const sd of [-1, 1]) { const b = box(0.02, 0.025, 0.09, 0x111111, 0.135, 1.68, sd * 0.06); b.rotation.x = sd * 0.5; box(0.02, 0.03, 0.03, 0x111111, 0.135, 1.63, sd * 0.06); }
-  box(0.02, 0.03, 0.1, 0x6a1010, 0.135, 1.52, 0);           // boze mond
-  // naambordje
-  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 64;
-  const cx = cv.getContext('2d'); cx.fillStyle = '#d0102a'; cx.fillRect(0, 0, 320, 64); cx.fillStyle = '#fff'; cx.font = 'bold 32px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('MANAGER JACK', 160, 34);
+  const legs = [-1, 1].map(sd => { const p = new L.Group(); p.position.set(0, 0.85, sd * 0.1); inner.add(p); box(0.14, 0.85, 0.15, o.pants, 0, -0.42, 0, p); box(0.24, 0.07, 0.14, 0x111111, 0.05, -0.83, 0, p); return p; });
+  box(0.26, 0.6, 0.46, o.shirt, 0, 1.15, 0);
+  if (o.tie) box(0.02, 0.4, 0.07, o.tie, 0.135, 1.2, 0);
+  if (o.badge) box(0.02, 0.08, 0.12, o.badge, 0.135, 1.33, -0.12);
+  const arms = [-1, 1].map(sd => { const p = new L.Group(); p.position.set(0, 1.42, sd * 0.29); inner.add(p); box(0.12, 0.6, 0.12, o.shirt, 0, -0.28, 0, p); box(0.1, 0.1, 0.1, 0xe9b48a, 0, -0.62, 0, p); return p; });
+  const head = box(0.26, 0.28, 0.24, o.skin || 0xe9b48a, 0, 1.6, 0);
+  if (o.cap) { box(0.3, 0.09, 0.28, o.cap, -0.01, 1.78, 0); box(0.14, 0.02, 0.24, o.cap, 0.17, 1.74, 0); }
+  else box(0.28, 0.07, 0.26, o.hair, -0.01, 1.76, 0);
+  for (const sd of [-1, 1]) {
+    const b = box(0.02, 0.025, 0.09, 0x111111, 0.135, 1.68, sd * 0.06); b.rotation.x = o.angry ? sd * 0.5 : 0;
+    box(0.02, 0.03, 0.03, 0x111111, 0.135, 1.63, sd * 0.06);
+  }
+  if (o.glasses) box(0.02, 0.02, 0.2, 0x111111, 0.14, 1.63, 0);
+  box(0.02, 0.03, 0.1, o.angry ? 0x6a1010 : 0x7a3a2a, 0.135, 1.52, 0);
+  if (o.scale) inner.scale.setScalar(o.scale);
+  const cv = document.createElement('canvas'); cv.width = 384; cv.height = 64;
+  const cx = cv.getContext('2d'); cx.fillStyle = o.tagCol; cx.fillRect(0, 0, 384, 64); cx.fillStyle = '#fff'; cx.font = 'bold 32px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(o.tag, 192, 34);
   const tex = new L.CanvasTexture(cv); tex.colorSpace = L.SRGBColorSpace;
-  const tag = new L.Mesh(new L.PlaneGeometry(0.75, 0.15), new L.MeshBasicMaterial({map: tex, transparent: true, depthTest: false}));
+  const tag = new L.Mesh(new L.PlaneGeometry(0.9, 0.15), new L.MeshBasicMaterial({map: tex, transparent: true, depthTest: false}));
   tag.renderOrder = 10; tag.visible = false;
   g.visible = false; scene.add(g, tag);
-  return {g, inner, legs, arms, head, tag, grid: {x0, y0, nx, ny, c, stat, free: stat.slice(), dist: new Int32Array(nx * ny)}, x: 0, y: 0, yaw: 0, active: false, down: 0, knocks: 0, dodges: 0, nearT: 0, stam: 0.4, mode: 'loopt', modeT: 0, speed: JACK.speed, phase: 0, nextPath: 0, nextTalk: 0, caught: false, mood: 0};
+  return {g, inner, legs, arms, head, tag, name: o.name, x: 0, y: 0, yaw: 0, active: false, down: 0, knocks: 0, phase: 0, nextTalk: 0, grace: 0, speed: 1, dist: null};
+}
+
+function buildJack(scene, plan) {
+  const j = makePerson(scene, {name: 'Jack', shirt: 0xf2f2f2, pants: 0x2a2f45, hair: 0x3a2a1a, tie: 0xd0102a, angry: true, tag: 'MANAGER JACK', tagCol: '#d0102a'});
+  const grid = buildGrid(plan);
+  return Object.assign(j, {grid, dist: grid.dist, dodges: 0, nearT: 0, stam: 0.4, mode: 'loopt', modeT: 0, nextPath: 0, caught: false});
+}
+function buildHelpers(scene, grid) {
+  const n = grid.nx * grid.ny;
+  const bas = Object.assign(makePerson(scene, {name: 'Bas', shirt: 0x2e8b57, pants: 0x3b3b3b, hair: 0xc8a060, glasses: true, badge: 0xffffff, tag: "IT'ER BAS", tagCol: '#1f7a4d'}), {dist: new Int32Array(n), work: 0, target: null, fixes: 0});
+  const ron = Object.assign(makePerson(scene, {name: 'Ron', shirt: 0x1b2a4a, pants: 0x161616, cap: 0x10182c, badge: 0xffd166, angry: true, scale: 1.1, tag: 'BEVEILIGER RON', tagCol: '#22305a'}), {dist: new Int32Array(n)});
+  return {bas, ron};
 }
 
 function jackFree(s) {
@@ -582,9 +626,9 @@ function jackFree(s) {
   }
 }
 
-function jackField(s, tx, ty) {
-  // afstandsveld vanaf de palletwagen (BFS)
-  const G = s.jack.grid, D = G.dist; D.fill(-1);
+function field(s, tx, ty, D) {
+  // afstandsveld (BFS) vanaf een doelpunt
+  const G = s.jack.grid; D.fill(-1);
   const ci = Math.max(0, Math.min(G.nx - 1, Math.floor((tx - G.x0) / G.c))), cj = Math.max(0, Math.min(G.ny - 1, Math.floor((ty - G.y0) / G.c)));
   const q = new Int32Array(G.nx * G.ny); let h = 0, e = 0;
   const k0 = cj * G.nx + ci; D[k0] = 0; q[e++] = k0;
@@ -600,91 +644,215 @@ function jackField(s, tx, ty) {
   }
 }
 
-function jackSay(s, text, big) {
-  const j = s.jack; play('jack');
-  addScore(0, {body: {position: {x: j.x, y: 1.5, z: -j.y}}}, big, text, true);
+function say(s, n, text, big) {
+  play('jack');
+  addScore(0, {body: {position: {x: n.x, y: 1.5, z: -n.y}}}, big, text, true);
 }
+const jackSay = (s, text, big) => say(s, s.jack, text, big);
+
+function appear(s, n, x, y, text) {
+  n.x = x; n.y = y; n.active = true; n.g.visible = true; n.tag.visible = true; n.nextTalk = performance.now() + 2500; n.grace = 2;
+  say(s, n, text, true);
+}
+// binnenkomen bij de deur, of zo ver mogelijk weg als de wagen bij de deur staat
+function doorSpot(s) {
+  const T = s.truck, d = [ui.plan.dx + ui.plan.dw / 2, 0.45];
+  if (Math.hypot(T.position.x - d[0], -T.position.z - d[1]) > 3.5) return d;
+  const G = s.jack.grid, D = s.jack.dist; let best = -1, bk = -1;
+  for (let k = 0; k < D.length; k++) if (D[k] > best) { best = D[k]; bk = k; }
+  if (bk < 0) return d;
+  const i = bk % G.nx; return [G.x0 + (i + .5) * G.c, G.y0 + ((bk - i) / G.nx + .5) * G.c];
+}
+
+// een stap langs het afstandsveld richting doel; stop op 'stopAt' cellen afstand
+function walk(s, n, D, gx0, gy0, dt, stopAt = 2) {
+  const G = s.jack.grid, i = Math.floor((n.x - G.x0) / G.c), jj = Math.floor((n.y - G.y0) / G.c);
+  let gx = gx0, gy = gy0, here = -1;
+  if (i >= 0 && jj >= 0 && i < G.nx && jj < G.ny) {
+    here = D[jj * G.nx + i];
+    let bd = 1e9, bx = 0, by = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const a = i + di, b = jj + dj; if (a < 0 || b < 0 || a >= G.nx || b >= G.ny) continue;
+      const d = D[b * G.nx + a]; if (d >= 0 && d < bd) { bd = d; bx = a; by = b; }
+    }
+    if (bd < 1e9 && bd > stopAt) { gx = G.x0 + (bx + .5) * G.c; gy = G.y0 + (by + .5) * G.c; }
+    else if (bd <= stopAt && here >= 0 && here <= stopAt) return false; // aangekomen
+  }
+  const dx = gx - n.x, dy = gy - n.y, L2 = Math.hypot(dx, dy);
+  if (L2 > 0.01) {
+    const st = Math.min(L2, n.speed * dt);
+    n.x += dx / L2 * st; n.y += dy / L2 * st;
+    const want = Math.atan2(dy, dx); let dyaw = want - n.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); n.yaw += dyaw * Math.min(1, dt * 10);
+  }
+  n.phase += dt * n.speed * 6;
+  n.legs[0].rotation.z = Math.sin(n.phase) * 0.6; n.legs[1].rotation.z = -Math.sin(n.phase) * 0.6;
+  n.arms[0].rotation.z = -Math.sin(n.phase) * 0.5 + 0.2; n.arms[1].rotation.z = Math.sin(n.phase) * 0.5 + 0.2;
+  return true;
+}
+function idlePose(n, dt) {
+  for (const l of n.legs) l.rotation.z *= 1 - Math.min(1, dt * 8);
+  n.arms[0].rotation.z *= 1 - Math.min(1, dt * 8); n.arms[1].rotation.z *= 1 - Math.min(1, dt * 8);
+}
+// afstand van een figuur tot de omtrek van de palletwagen
+function truckGap(s, n) {
+  const lp = new L.Vec3(); s.truck.pointToLocalFrame(new L.Vec3(n.x, 0.2, -n.y), lp);
+  return Math.hypot(Math.max(0, Math.abs(lp.x - 0.05) - 0.85), Math.max(0, Math.abs(lp.z) - 0.4));
+}
+// omverrijden: figuur vliegt een stukje weg en ligt even plat
+function knock(s, n, dur, bonus, label) {
+  const G = s.jack.grid, T = s.truck;
+  n.knocks++; n.down = dur;
+  play('boing'); s.shake = Math.max(s.shake, 0.2); comboUp(s);
+  const yaw = yawOf(T.quaternion), sg = Math.sign(s.v) || 1, nx = n.x + Math.cos(yaw) * 0.7 * sg, ny = n.y + Math.sin(yaw) * 0.7 * sg;
+  const ci = Math.floor((nx - G.x0) / G.c), cj = Math.floor((ny - G.y0) / G.c);
+  if (ci >= 0 && cj >= 0 && ci < G.nx && cj < G.ny && G.stat[cj * G.nx + ci]) { n.x = nx; n.y = ny; }
+  n.yaw = yaw + Math.PI;
+  addScore(bonus * s.combo, {body: {position: {x: n.x, y: 1, z: -n.y}}}, true, s.combo > 1 ? `${label} ×${s.combo}` : label);
+  s.v *= 0.5;
+}
+// ligt plat / staat op; true = ligt nog
+function downStep(s, n, dt, upText) {
+  if (n.down > 0) {
+    n.down -= dt;
+    n.inner.rotation.z = Math.min(n.inner.rotation.z + dt * 8, Math.PI / 2);
+    if (n.down <= 0) { n.down = 0; n.grace = 1; n.nextTalk = performance.now() + 800; if (upText) say(s, n, upText); }
+    return true;
+  }
+  n.inner.rotation.z = Math.max(0, n.inner.rotation.z - dt * 4);
+  n.grace = Math.max(0, n.grace - dt);
+  return false;
+}
+function place(s, n) {
+  n.g.position.set(n.x, 0, -n.y); n.g.rotation.y = n.yaw;
+  n.tag.position.set(n.x, n.down > 0 ? 0.7 : 2.05 * (n.name === 'Ron' ? 1.1 : 1), -n.y); n.tag.quaternion.copy(s.cam.quaternion);
+}
+const frozen = s => performance.now() < (s.freezeUntil || 0);
 
 function jackStep(s, dt) {
   const j = s.jack, T = s.truck, el = GAME_TIME - s.time, now = performance.now();
   const tx = T.position.x, ty = -T.position.z;
-  if (now > j.nextPath) { jackFree(s); jackField(s, tx, ty); j.nextPath = now + 300; }
-  const G = j.grid, D = G.dist;
+  if (now > j.nextPath) {
+    jackFree(s); field(s, tx, ty, j.dist);
+    const R = s.npc.ron; if (R.active) { const yaw = yawOf(T.quaternion), a = Math.sign(s.v || 1) * 2.2; field(s, tx + Math.cos(yaw) * a, ty + Math.sin(yaw) * a, R.dist); }
+    const B = s.npc.bas; if (B.active && B.target) { const p = B.target.home ? B.target.body.position : null; if (p) field(s, p.x, -p.z, B.dist); }
+    j.nextPath = now + 300;
+  }
+  const G = j.grid, D = j.dist;
   if (!j.active) {
     if (el < JACK.start) return;
     // verschijnt zo ver mogelijk van de wagen
     let best = -1, bk = -1; for (let k = 0; k < D.length; k++) if (D[k] > best) { best = D[k]; bk = k; }
     if (bk < 0) return;
-    const i = bk % G.nx; j.x = G.x0 + (i + .5) * G.c; j.y = G.y0 + ((bk - i) / G.nx + .5) * G.c;
-    j.active = true; j.g.visible = true; j.tag.visible = true; j.nextTalk = now + 1500;
-    jackSay(s, 'Manager Jack: "HEE! Wat gebeurt hier?!"', true);
+    const i = bk % G.nx;
+    appear(s, j, G.x0 + (i + .5) * G.c, G.y0 + ((bk - i) / G.nx + .5) * G.c, 'Manager Jack: "HEE! Wat gebeurt hier?!"');
+    j.nextTalk = now + 1500;
     ui.jp.hidden = false;
   }
   j.speed = JACK.speed + el * 0.008 + j.knocks * 0.2;
   // uithouding: sprinten als hij dichtbij is en fris, daarna buiten adem
   const dist = Math.hypot(tx - j.x, ty - j.y);
-  if (j.down <= 0) {
+  if (j.down <= 0 && !frozen(s)) {
     if (j.mode === 'sprint') { j.stam -= dt * 0.38; if (j.stam <= 0) { j.stam = 0; j.mode = 'moe'; j.modeT = now + 2300; jackSay(s, '*hijg* *puf* ...even...'); } }
     else if (j.mode === 'moe') { if (now > j.modeT) j.mode = 'loopt'; }
     else { j.stam = Math.min(1, j.stam + dt * 0.22); if (j.stam >= 1 && dist < 5 && el > JACK.start + 3) { j.mode = 'sprint'; jackSay(s, 'Nu heb ik je!', true); play('sprint'); } }
   }
   if (j.mode === 'sprint') j.speed *= 1.75; else if (j.mode === 'moe') j.speed *= 0.4;
-  if (j.down > 0) {
-    j.down -= dt;
-    j.inner.rotation.z = Math.min(j.inner.rotation.z + dt * 8, Math.PI / 2);
-    if (j.down <= 0) { j.down = 0; j.grace = 1; j.nextTalk = now + 800; jackSay(s, 'Jack: "NU ben ik pas echt boos!"'); }
-  } else {
-    j.inner.rotation.z = Math.max(0, j.inner.rotation.z - dt * 4);
-    // volgende stap: buurcel met de kleinste afstand tot de wagen
-    const i = Math.floor((j.x - G.x0) / G.c), jj = Math.floor((j.y - G.y0) / G.c);
-    let gx = tx, gy = ty;
-    if (i >= 0 && jj >= 0 && i < G.nx && jj < G.ny) {
-      let bd = 1e9, bx = 0, by = 0;
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        const a = i + di, b = jj + dj; if (a < 0 || b < 0 || a >= G.nx || b >= G.ny) continue;
-        const d = D[b * G.nx + a]; if (d >= 0 && d < bd) { bd = d; bx = a; by = b; }
-      }
-      if (bd < 1e9 && bd > 2) { gx = G.x0 + (bx + .5) * G.c; gy = G.y0 + (by + .5) * G.c; }
+  if (!downStep(s, j, dt, 'Jack: "NU ben ik pas echt boos!"')) {
+    if (frozen(s)) idlePose(j, dt);
+    else {
+      walk(s, j, D, tx, ty, dt);
+      j.arms[0].rotation.x = -0.6 - Math.abs(Math.sin(j.phase * 2)) * 0.4; // zwaaien van woede
+      if (now > j.nextTalk && j.mode !== 'moe') { j.nextTalk = now + 3500 + Math.random() * 2500; jackSay(s, JACK.quotes[Math.floor(Math.random() * JACK.quotes.length)]); }
     }
-    const dx = gx - j.x, dy = gy - j.y, L2 = Math.hypot(dx, dy);
-    if (L2 > 0.01) {
-      const st = Math.min(L2, j.speed * dt);
-      j.x += dx / L2 * st; j.y += dy / L2 * st;
-      const want = Math.atan2(dy, dx); let dyaw = want - j.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); j.yaw += dyaw * Math.min(1, dt * 10);
-    }
-    j.phase += dt * j.speed * 6;
-    j.legs[0].rotation.z = Math.sin(j.phase) * 0.6; j.legs[1].rotation.z = -Math.sin(j.phase) * 0.6;
-    j.arms[0].rotation.z = -Math.sin(j.phase) * 0.5 + 0.2; j.arms[1].rotation.z = Math.sin(j.phase) * 0.5 + 0.2;
-    j.arms[0].rotation.x = -0.6 - Math.abs(Math.sin(j.phase * 2)) * 0.4; // zwaaien van woede
-    if (now > j.nextTalk && j.mode !== 'moe') { j.nextTalk = now + 3500 + Math.random() * 2500; jackSay(s, JACK.quotes[Math.floor(Math.random() * JACK.quotes.length)]); }
-    j.grace = Math.max(0, (j.grace || 0) - dt);
-    // botsing met de palletwagen
-    const lp = new L.Vec3(); T.pointToLocalFrame(new L.Vec3(j.x, 0.2, -j.y), lp);
-    const ox = Math.max(0, Math.abs(lp.x - 0.05) - 0.85), oz = Math.max(0, Math.abs(lp.z) - 0.4);
-    const gap = Math.hypot(ox, oz);
+    const gap = truckGap(s, j);
     // op het nippertje ontwijken = combo
-    if (gap < 0.75 && gap >= JACK.r) j.nearT = now;
+    if (gap < 0.75 && gap >= JACK.r && !frozen(s)) j.nearT = now;
     if (j.nearT && gap > 2.2) {
       if (now - j.nearT < 2500) { j.dodges++; comboUp(s); addScore(250 * s.combo, {body: {position: {x: tx, y: 1, z: -ty}}}, true, `Ontweken! ×${s.combo}`); }
       j.nearT = 0;
     }
     if (gap < JACK.r) {
-      if (Math.abs(s.v) >= 1.6) {
-        j.knocks++; j.down = 3.5; j.nearT = 0; j.mode = 'loopt'; j.stam = 0.3;
-        play('boing'); s.shake = Math.max(s.shake, 0.2); comboUp(s);
-        const yaw = yawOf(T.quaternion), sg = Math.sign(s.v), nx = j.x + Math.cos(yaw) * 0.7 * sg, ny = j.y + Math.sin(yaw) * 0.7 * sg;
-        const ci = Math.floor((nx - G.x0) / G.c), cj = Math.floor((ny - G.y0) / G.c);
-        if (ci >= 0 && cj >= 0 && ci < G.nx && cj < G.ny && G.stat[cj * G.nx + ci]) { j.x = nx; j.y = ny; }
-        j.yaw = yaw + Math.PI;
-        addScore(1000 * j.knocks * s.combo, {body: {position: {x: j.x, y: 1, z: -j.y}}}, true, s.combo > 1 ? `Jack ligt plat! ×${s.combo}` : 'Jack ligt plat!');
-        s.v *= 0.5;
-      } else if (!j.grace) j.caught = true;
+      if (Math.abs(s.v) >= 1.6) { knock(s, j, 3.5, 1000 * (j.knocks + 1), 'Jack ligt plat!'); j.nearT = 0; j.mode = 'loopt'; j.stam = 0.3; }
+      else if (!j.grace && !frozen(s)) j.caught = 'jack';
     }
   }
   const red = Math.min(1, j.knocks * 0.3 + el / GAME_TIME * 0.4);
   j.head.material.color.setRGB(0.91, 0.71 - red * 0.4, 0.54 - red * 0.35);
-  j.g.position.set(j.x, 0, -j.y); j.g.rotation.y = j.yaw;
-  j.tag.position.set(j.x, j.down > 0 ? 0.7 : 2.05, -j.y); j.tag.quaternion.copy(s.cam.quaternion);
+  place(s, j);
+  basStep(s, dt, el, now);
+  ronStep(s, dt, el, now);
+}
+
+function basStep(s, dt, el, now) {
+  const b = s.npc.bas;
+  if (!b.active) {
+    if (el < BAS.start && !s.things.some(t => t.broken)) return;
+    const [x, y] = doorSpot(s);
+    appear(s, b, x, y, 'IT\'er Bas: "Wat is hier gebeurd?! Ik ga het maken."');
+  }
+  b.speed = BAS.speed + b.knocks * 0.15;
+  if (downStep(s, b, dt, 'Bas: "Au. Ik meld dit bij Jack."')) { b.work = 0; place(s, b); return; }
+  // doel: dichtstbijzijnde kapotte computer
+  if (!b.target || !b.target.broken) {
+    b.target = null; b.work = 0; let bd = 1e9;
+    for (const t of s.things) if (t.broken) { const d = Math.hypot(t.body.position.x - b.x, -t.body.position.z - b.y); if (d < bd) { bd = d; b.target = t; } }
+    if (b.target) { const p = b.target.body.position; field(s, p.x, -p.z, b.dist); }
+  }
+  if (frozen(s)) idlePose(b, dt);
+  else if (b.target) {
+    const t = b.target, lp = new L.Vec3(); t.body.pointToLocalFrame(new L.Vec3(b.x, t.body.position.y, -b.y), lp);
+    const near = Math.hypot(Math.max(0, Math.abs(lp.x) - t.half.x), Math.max(0, Math.abs(lp.z) - t.half.z)) < 0.55;
+    if (!near) { walk(s, b, b.dist, t.body.position.x, -t.body.position.z, dt, 0); b.work = 0; }
+    else {
+      // repareren: armen bewegen, na een paar seconden staat de computer weer recht
+      idlePose(b, dt); b.arms[0].rotation.x = -1.2 + Math.sin(now / 80) * 0.3; b.arms[1].rotation.x = 1.2 - Math.sin(now / 70) * 0.3;
+      const tp = s.truck.position, h = t.home.p;
+      if (b.work === 0) say(s, b, 'Repareren... 🔧');
+      b.work += dt;
+      if (b.work > BAS.repair && Math.hypot(tp.x - h.x, tp.z - h.z) > 1.4) {
+        t.body.position.copy(h); t.body.quaternion.copy(t.home.q); t.body.velocity.set(0, 0, 0); t.body.angularVelocity.set(0, 0, 0);
+        t.tipped = false; t.broken = false; t.fall = null; if (t.ledMat) t.ledMat.emissive.setHex(0x112211);
+        const loss = Math.min(s.score, KIND[t.kind].tip * 0.5);
+        addScore(-loss, t, true, `Bas zet ${t.name} recht`);
+        b.fixes++; b.work = 0; b.target = null; play('combo');
+      }
+    }
+  } else {
+    // niets te doen: Jack achterna lopen
+    const j = s.jack; if (Math.hypot(j.x - b.x, j.y - b.y) > 1.2) { field(s, j.x, j.y, b.dist); walk(s, b, b.dist, j.x, j.y, dt * 0.7); } else idlePose(b, dt);
+  }
+  if (now > b.nextTalk && b.work === 0 && !frozen(s)) { b.nextTalk = now + 6000 + Math.random() * 4000; say(s, b, BAS.quotes[Math.floor(Math.random() * BAS.quotes.length)]); }
+  if (truckGap(s, b) < JACK.r && Math.abs(s.v) >= 1.6) knock(s, b, 4, 1500, 'Bas ligt plat!');
+  place(s, b);
+}
+
+function ronStep(s, dt, el, now) {
+  const r = s.npc.ron;
+  if (!r.active) {
+    if (el < RON.start) return;
+    const [x, y] = doorSpot(s);
+    appear(s, r, x, y, 'Beveiliger Ron: "Halt! Niemand gaat hier weg."');
+    const T = s.truck; field(s, T.position.x, -T.position.z, r.dist);
+  }
+  r.speed = RON.speed + (el - RON.start) * 0.01;
+  if (downStep(s, r, dt, 'Ron: "Dat ga je bezuren..."')) { place(s, r); return; }
+  const T = s.truck, yaw = yawOf(T.quaternion), a = Math.sign(s.v || 1) * 2.2;
+  if (frozen(s)) idlePose(r, dt);
+  else {
+    // Ron loopt naar het punt vóór de wagen: hij verspert je de weg
+    if (!walk(s, r, r.dist, T.position.x + Math.cos(yaw) * a, -T.position.z + Math.sin(yaw) * a, dt, 1)) {
+      idlePose(r, dt); const want = Math.atan2(-T.position.z - r.y, T.position.x - r.x); r.yaw += Math.atan2(Math.sin(want - r.yaw), Math.cos(want - r.yaw)) * Math.min(1, dt * 6);
+      r.arms[0].rotation.x = -1.4; r.arms[1].rotation.x = 1.4; // armen wijd
+    }
+    if (now > r.nextTalk) { r.nextTalk = now + 4500 + Math.random() * 3000; say(s, r, RON.quotes[Math.floor(Math.random() * RON.quotes.length)]); }
+  }
+  if (truckGap(s, r) < JACK.r) {
+    const v = Math.abs(s.v);
+    if (v >= RON.strong) knock(s, r, 4, 2000, 'Ron ligt plat!');
+    else if (v >= 1.6) { if (!r.grace) { s.v = -s.v * 0.6; r.grace = 1; s.shake = Math.max(s.shake, 0.15); play('bonk'); say(s, r, 'Ha! Daar heb je meer vaart voor nodig.'); } }
+    else if (!r.grace && !frozen(s)) s.jack.caught = 'ron';
+  }
+  place(s, r);
 }
 
 // ---------- geluid (alles ter plekke gesynthetiseerd, geen bestanden) ----------
@@ -736,6 +904,7 @@ function play(kind, k = 1) {
     case 'tick': sTone(t, 0.08, 1250, 1250, 0.1, 'square'); break;
     case 'sirene': sTone(t, 0.42, 620, 940, 0.1, 'sawtooth'); sTone(t + 0.42, 0.42, 940, 620, 0.1, 'sawtooth'); break;
     case 'combo': sTone(t, 0.08, 880, 880, 0.14, 'triangle'); sTone(t + 0.08, 0.14, 1320, 1320, 0.14, 'triangle'); break;
+    case 'pickup': sTone(t, 0.09, 660, 660, 0.15, 'triangle'); sTone(t + 0.08, 0.09, 990, 990, 0.15, 'triangle'); sTone(t + 0.16, 0.18, 1320, 1320, 0.15, 'triangle'); break;
     case 'eind': sTone(t, 0.7, 420, 90, 0.22, 'sawtooth'); break;
   }
 }
@@ -856,4 +1025,131 @@ function jackHud(s) {
   ui.jah.setAttribute('transform', `rotate(${Math.atan2(x, y) * 180 / Math.PI} 27 27)`);
   const d = Math.hypot(s.truck.position.x - j.x, -s.truck.position.z - j.y);
   ui.ja.classList.toggle('close', d < 3);
+}
+
+// ---------- power-ups ----------
+const PUPS = {
+  tijd:  {label: '+10s',  col: '#22a35a', text: '+10 seconden!'},
+  turbo: {label: 'TURBO', col: '#e0a000', text: 'Mega-turbo!', dur: 6},
+  sloop: {label: 'SLOOP', col: '#c8102e', text: 'Sloopwagen!', dur: 8},
+  koffie:{label: 'KOFFIE', col: '#7a4a24', text: 'Koffiepauze! Iedereen staat 5 s stil.'}
+};
+const pupTex = {};
+function pupMesh(kind) {
+  const P = PUPS[kind];
+  if (!pupTex[kind]) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d'); g.fillStyle = P.col; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(6, 6, 116, 116);
+    g.fillStyle = '#fff'; g.font = `bold ${P.label.length > 4 ? 26 : 38}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(P.label, 64, 66);
+    pupTex[kind] = new L.CanvasTexture(c); pupTex[kind].colorSpace = L.SRGBColorSpace;
+  }
+  const grp = new L.Group();
+  const cube = new L.Mesh(new L.BoxGeometry(0.34, 0.34, 0.34), new L.MeshBasicMaterial({map: pupTex[kind]}));
+  cube.position.y = 0.45; grp.add(cube);
+  const ring = new L.Mesh(new L.CylinderGeometry(0.38, 0.38, 0.015, 28), new L.MeshBasicMaterial({color: P.col, transparent: true, opacity: 0.55, depthWrite: false}));
+  ring.position.y = 0.01; grp.add(ring);
+  return {grp, cube, ring};
+}
+
+function pupStep(s, dt, now) {
+  const el = GAME_TIME - s.time, G = s.jack.grid, T = s.truck;
+  // nieuwe power-up neerleggen
+  if (el > s.nextPup && s.pups.length < 2) {
+    s.nextPup = el + 7 + Math.random() * 3;
+    const kinds = Object.keys(PUPS), kind = kinds[Math.floor(Math.random() * kinds.length)];
+    for (let tries = 0; tries < 60; tries++) {
+      const k = Math.floor(Math.random() * G.stat.length); if (!G.free[k]) continue;
+      const i = k % G.nx, x = G.x0 + (i + .5) * G.c, y = G.y0 + ((k - i) / G.nx + .5) * G.c;
+      if (Math.hypot(x - T.position.x, y + T.position.z) < 2.2) continue;
+      const m = pupMesh(kind); m.grp.position.set(x, 0, -y); s.scene.add(m.grp);
+      s.pups.push({kind, x, y, m, until: el + 12});
+      break;
+    }
+  }
+  for (let i = s.pups.length - 1; i >= 0; i--) {
+    const p = s.pups[i];
+    p.m.cube.rotation.y += dt * 2.2; p.m.cube.position.y = 0.45 + Math.sin(now / 250 + i) * 0.06;
+    const left = p.until - el; p.m.grp.visible = left > 3 || Math.sin(now / 80) > 0; // knippert als hij bijna weg is
+    const lp = new L.Vec3(); T.pointToLocalFrame(new L.Vec3(p.x, 0.2, -p.y), lp);
+    const gap = Math.hypot(Math.max(0, Math.abs(lp.x - 0.05) - 0.85), Math.max(0, Math.abs(lp.z) - 0.4));
+    if (gap < 0.3) { collect(s, p.kind, now); }
+    if (gap < 0.3 || left <= 0) { s.scene.remove(p.m.grp); p.m.cube.material.dispose(); p.m.ring.material.dispose(); s.pups.splice(i, 1); }
+  }
+  // actieve power-up
+  if (s.power && now > s.power.until) { s.power = null; ui.pp.hidden = true; }
+  if (s.power) ui.pw.textContent = `${PUPS[s.power.kind].label} ${Math.ceil((s.power.until - now) / 1000)}s`;
+  else if (now < (s.freezeUntil || 0)) { ui.pp.hidden = false; ui.pw.textContent = `KOFFIE ${Math.ceil((s.freezeUntil - now) / 1000)}s`; }
+  else if (!ui.pp.hidden && !s.power) ui.pp.hidden = true;
+  // sloopwagen: stalen ram voor op de pallet
+  if (!s.ram) {
+    s.ram = new L.Mesh(new L.BoxGeometry(0.16, 0.5, 0.86), new L.MeshStandardMaterial({color: 0x9aa3b5, metalness: 0.8, roughness: 0.3, emissive: 0x330000}));
+    s.ram.position.set(0.88, 0.35, 0); s.truckMesh.add(s.ram);
+  }
+  s.ram.visible = !!(s.power && s.power.kind === 'sloop');
+}
+
+function collect(s, kind, now) {
+  const P = PUPS[kind], T = s.truck;
+  play('pickup');
+  if (kind === 'tijd') s.time += 10;
+  else if (kind === 'koffie') {
+    s.freezeUntil = now + 5000;
+    for (const n of [s.jack, s.npc.bas, s.npc.ron]) if (n.active && n.down <= 0) say(s, n, '☕ Koffiepauze!');
+  } else { s.power = {kind, until: now + P.dur * 1000}; ui.pp.hidden = false; }
+  const v = new L.Vector3(T.position.x, 1.2, T.position.z).project(s.cam);
+  const el = document.createElement('div'); el.className = 'pop pu'; el.textContent = P.text;
+  el.style.left = ((v.x + 1) / 2 * ui.root.clientWidth) + 'px'; el.style.top = ((1 - v.y) / 2 * ui.root.clientHeight) + 'px';
+  ui.pops.appendChild(el);
+  requestAnimationFrame(() => { el.style.transform = 'translate(-50%,-200%)'; el.style.opacity = '0'; });
+  setTimeout(() => el.remove(), 1300);
+}
+
+// ---------- top 10 (per browser bewaard) ----------
+const TOP_KEY = 'ruimte190-sloop-top10', NAME_KEY = 'ruimte190-sloop-naam';
+function topList() { try { const a = JSON.parse(localStorage.getItem(TOP_KEY) || '[]'); return Array.isArray(a) ? a.filter(e => e && typeof e.n === 'string' && isFinite(e.s)).slice(0, 10) : []; } catch (e) { return []; } }
+function topSave(a) { try { localStorage.setItem(TOP_KEY, JSON.stringify(a.slice(0, 10))); } catch (e) {} }
+
+function renderTop(box, max = 10, meIdx = -1) {
+  if (!box) return;
+  box.textContent = ''; box.className = 'top';
+  const list = topList().slice(0, max);
+  if (!list.length) return;
+  const h = document.createElement('h3'); h.textContent = max < 10 ? 'Top 5' : 'Top 10'; box.appendChild(h);
+  const tb = document.createElement('table');
+  list.forEach((e, i) => {
+    const tr = tb.insertRow(); if (i === meIdx) tr.className = 'me';
+    const d = new Date(e.d);
+    [`${i + 1}.`, e.n, eur(e.s), isNaN(d) ? '' : `${d.getDate()}-${d.getMonth() + 1}`].forEach(t => { tr.insertCell().textContent = t; });
+  });
+  box.appendChild(tb);
+  if (max === 10) {
+    const w = document.createElement('button'); w.type = 'button'; w.className = 'wis'; w.textContent = 'Lijst wissen';
+    w.onclick = () => { if (confirm('De top 10 op dit apparaat wissen?')) { topSave([]); renderTop(box, max); } };
+    box.appendChild(w);
+  }
+}
+
+function topCard(s) {
+  const box = ui.card.querySelector('[data-top]'); if (!box) return;
+  const list = topList(), score = Math.round(s.score);
+  const fits = score > 0 && (list.length < 10 || score > list[list.length - 1].s);
+  renderTop(box, 10);
+  if (!fits) return;
+  const f = document.createElement('form');
+  const inp = document.createElement('input'); inp.maxLength = 20; inp.placeholder = 'Jouw naam'; inp.setAttribute('aria-label', 'Naam voor de top 10');
+  try { inp.value = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
+  const b = document.createElement('button'); b.type = 'submit'; b.textContent = 'Zet in top 10';
+  f.append(inp, b);
+  const lab = document.createElement('p'); lab.textContent = 'Je staat in de top 10! Vul je naam in:';
+  box.prepend(lab, f);
+  f.onsubmit = e => {
+    e.preventDefault();
+    const n = inp.value.trim().slice(0, 20) || 'Anoniem';
+    try { localStorage.setItem(NAME_KEY, n); } catch (er) {}
+    const entry = {n, s: score, d: new Date().toISOString(), j: s.jack.knocks};
+    const a = topList(); a.push(entry); a.sort((x, y) => y.s - x.s); topSave(a);
+    renderTop(box, 10, a.indexOf(entry));
+    ui.card.querySelector('button.main').focus();
+  };
+  setTimeout(() => inp.focus(), 50);
 }
