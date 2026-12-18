@@ -121,13 +121,20 @@ svg.nodims .dm{display:none}
 <p>Van elke vorm zijn 40 willekeurige varianten doorgerekend (1.832). <b>Vluchtroute van 85 cm</b> van elke kast en van beide zijkanten van U10 en U11 naar de deur: 100 varianten halen dat. Meestal valt het af op de gang tussen U10 en S1+2.</p>
 <p><b>Speling rondom de palletwagen:</b> met 10 cm komt de pallet in geen enkele van die 100 onder S1+2 (ook niet in de eerdere indelingen zonder vluchtroute-eis). Met 3 cm in 42, met 5 cm in 6, met 7 cm in geen. 5 cm is dus het maximum; de indelingen hier zijn daar de beste van.</p></details>
 <fieldset id="mine" style="margin:8px 0 12px"><legend>Mijn voorbeelden</legend>
-<p class="note" style="margin:2px 0 8px">Bewaar je eigen indeling. Voorbeelden staan in deze browser op dit apparaat; anderen zien ze niet. Wil je er een delen, stuur dan de deelcode.</p>
-<div class="tools" style="margin:6px 0"><input id="exName" type="text" maxlength="60" placeholder="Naam, bijv. Variant met S3 links" aria-label="Naam van het voorbeeld" style="flex:1;min-width:160px"><button type="button" id="exSave">Opslaan</button></div>
+<p class="note" style="margin:2px 0 8px">Bewaar je eigen indeling. "Opslaan" bewaart hem in deze browser; met "Online delen" komt hij ook bij de gedeelde voorbeelden, die iedereen ziet.</p>
+<div class="tools" style="margin:6px 0"><input id="exName" type="text" maxlength="60" placeholder="Naam, bijv. Variant met S3 links" aria-label="Naam van het voorbeeld" style="flex:1;min-width:160px"><button type="button" id="exSave">Opslaan</button><button type="button" id="exShare" hidden>Online delen</button></div>
 <ul id="exList" class="exl"></ul>
 <details style="margin:6px 0"><summary class="note">Voorbeeld laden uit een deelcode</summary>
 <textarea id="exCode" rows="3" aria-label="Deelcode" placeholder="Plak hier een deelcode (begint met R190:)" style="width:100%;margin:6px 0;font:13px monospace"></textarea>
 <div class="tools" style="margin:0"><button type="button" id="exLoadCode">Laden</button><button type="button" id="exKeepCode">Laden en bewaren</button></div></details>
 <p class="note" id="exStat" aria-live="polite"></p>
+<section id="shared" aria-labelledby="shH" style="margin-top:10px">
+<h3 id="shH" style="font-size:15px;margin:8px 0 4px">Gedeelde voorbeelden</h3>
+<p class="note" id="shNote" style="margin:2px 0 6px">Laden…</p>
+<div class="tools" id="shTools" style="margin:6px 0" hidden><input id="shMaker" type="text" maxlength="40" placeholder="Jouw naam (zichtbaar bij je gedeelde voorbeelden)" aria-label="Jouw naam bij gedeelde voorbeelden" style="flex:1;min-width:160px"><button type="button" id="shRefresh">Vernieuwen</button></div>
+<ul id="shList" class="exl"></ul>
+<p class="note" id="shStat" aria-live="polite"></p>
+</section>
 </fieldset>
 <label for="showDims"><span>Maatlijnen tonen</span><input id="showDims" type="checkbox"></label>
 <label for="escOn"><span>Vluchtroute 85 cm tonen<small>alle plekken waar een strook van 85 cm breed vanaf de deur kan komen</small></span><input id="escOn" type="checkbox"></label>
@@ -453,7 +460,8 @@ function exRender(){const ul=document.getElementById('exList'),L=exAll();ul.text
     mk('Laden',()=>{try{exApply(e.d);exMsg(`"${e.name}" geladen.`)}catch(x){exMsg('Dit voorbeeld kon niet worden geladen.')}});
     mk('Deelcode',()=>{let ta=li.querySelector('textarea');if(ta){ta.remove();return}ta=document.createElement('textarea');ta.rows=3;ta.readOnly=true;ta.value=exCode(e.d);ta.setAttribute('aria-label','Deelcode van '+e.name);li.appendChild(ta);ta.select();
       try{navigator.clipboard.writeText(ta.value).then(()=>exMsg('Deelcode gekopieerd. Plak hem bij iemand anders onder "Voorbeeld laden uit een deelcode".'),()=>exMsg('Kopieer de deelcode uit het vak.'))}catch(x){exMsg('Kopieer de deelcode uit het vak.')}});
-    mk('Verwijderen',()=>{if(!confirm(`Voorbeeld "${e.name}" verwijderen?`))return;const v=exAll();v.splice(i,1);exPut(v);exRender();exMsg(`"${e.name}" verwijderd.`)});
+    if(window.R190online?.ready)mk('Online delen',()=>window.R190online.share(e.name,e.d));
+    const del=mk('Verwijderen',()=>{if(del.dataset.sure!=='1'){del.dataset.sure='1';del.textContent='Zeker verwijderen?';setTimeout(()=>{del.dataset.sure='';del.textContent='Verwijderen'},4000);return}const v=exAll();v.splice(i,1);exPut(v);exRender();exMsg(`"${e.name}" verwijderd.`)});
     ul.appendChild(li)})}
 function exStore(name,d){const v=exAll();const n=(name||'').trim()||('Voorbeeld '+(v.length+1));v.unshift({name:n.slice(0,60),at:Date.now(),d});if(!exPut(v)){exMsg('Opslaan lukt niet in deze browser (opslag vol of uitgeschakeld).');return false}exRender();return n}
 document.getElementById('exSave').addEventListener('click',()=>{const n=exStore(document.getElementById('exName').value,exSnap());if(n){document.getElementById('exName').value='';exMsg(`"${n}" opgeslagen.`)}});
@@ -463,6 +471,8 @@ function exFromCode(keep){let d;try{d=exDecode(document.getElementById('exCode')
 document.getElementById('exLoadCode').addEventListener('click',()=>exFromCode(false));
 document.getElementById('exKeepCode').addEventListener('click',()=>exFromCode(true));
 exRender();
+// koppeling voor online.js (gedeelde voorbeelden)
+window.R190={snap:exSnap,apply:exApply,msg:exMsg,render:exRender};
 document.getElementById('escOn').addEventListener('input',draw);
 document.getElementById('showDims').addEventListener('input',e=>svg.classList.toggle('nodims',!e.target.checked));
 ['rw','rd','rf','rb','rs','sa','pwOn'].forEach(i=>document.getElementById(i).addEventListener('input',draw));
@@ -475,5 +485,7 @@ layUI();lockUI();
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script src="online-config.js"></script>
+<script type="module" src="online.js"></script>
 </body>
 </html>
